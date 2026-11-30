@@ -1,0 +1,216 @@
+{
+ "doctype": "DocType",
+ "name": "HR Volunteer Task",
+ "module": "Hasiruratha",
+ "custom": 0,
+ "autoname": "format:HRVT-.#####",
+ "naming_rule": "Expression (old style)",
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "title_field": "title",
+ "fields": [
+  {
+   "fieldname": "task_type",
+   "label": "Task",
+   "fieldtype": "Select",
+   "options": "Planting\nTree report\nVisit\nTree care",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "title",
+   "label": "What",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "volunteer_id",
+   "label": "Volunteer ID",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "volunteer_name",
+   "label": "Volunteer",
+   "fieldtype": "Data",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Assigned\nAccepted\nOn the way\nDone\nCould not complete\nDeclined",
+   "default": "Assigned",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb1",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "scheduled_date",
+   "label": "Date",
+   "fieldtype": "Date",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "scheduled_time",
+   "label": "Time",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "distance_km",
+   "label": "Distance when assigned (km)",
+   "fieldtype": "Float",
+   "read_only": 1
+  },
+  {
+   "fieldname": "distance_source",
+   "label": "Distance measured from",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assigned_by",
+   "label": "Assigned by",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assigned_on",
+   "label": "Assigned on",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "completed_on",
+   "label": "Completed on",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb1",
+   "label": "Where",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "area",
+   "label": "Area",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "road",
+   "label": "Road",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gps_lat",
+   "label": "Latitude",
+   "fieldtype": "Float",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gps_lng",
+   "label": "Longitude",
+   "fieldtype": "Float",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "site_id",
+   "label": "Site",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tree_id",
+   "label": "Tree",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "report_id",
+   "label": "Tree report",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "visit_id",
+   "label": "Visit",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb2",
+   "label": "Notes and photos",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "admin_note",
+   "label": "Note from the team",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "spot_photo",
+   "label": "Photo of the spot",
+   "fieldtype": "Attach Image",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb3",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "volunteer_note",
+   "label": "Volunteer's note",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "proof_photo",
+   "label": "Volunteer's photo",
+   "fieldtype": "Attach Image"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "HR Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  }
+ ],
+ "creation": "2026-11-30 10:00:00.000000",
+ "modified": "2026-11-30 10:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "docstatus": 0,
+ "engine": "InnoDB"
+}

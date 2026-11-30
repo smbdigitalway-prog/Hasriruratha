@@ -44,3 +44,4 @@ jinja = {"methods": [
 
 # the old dashboard page from the first version of the app is retired
 website_redirects = [{"source": "/dashboard", "target": "/desk/hasiruratha/hasiru_ratha"}]
+page_js = {"hr-console": "public/js/hr_console_ext.js"}

@@ -1,0 +1,63 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<style>
+ .mt{max-width:720px;margin:0 auto}.mt .c{border:1px solid #d8ddd8;border-radius:10px;padding:14px;margin:12px 0;background:#fff}
+ .mt .st{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;background:#eef2ee}
+ .mt .st.Done{background:#d9f2dc}.mt .st.Declined,.mt .st.Could\ not\ complete{background:#fbdcdc}.mt .st.Assigned{background:#fff1cc}
+ .mt button,.mt select{padding:7px 12px;border-radius:8px;border:1px solid #bbb;background:#fff}.mt .go{background:#1b5e20;color:#fff;border-color:#1b5e20}
+ .mt img.p{max-width:140px;border-radius:8px;display:block;margin:6px 0}.mt textarea{width:100%;border-radius:8px;border:1px solid #bbb;padding:6px}
+</style>
+<div class="mt">
+  <h2>My tasks</h2>
+  <p class="text-muted" id="hi">Loading...</p>
+  <button id="loc" style="display:none">Share my location (so the team can send nearby tasks)</button>
+  <div id="list"></div>
+</div>
+<script>
+(function () {
+  var API = "/api/method/hasiruratha.hasiruratha.page.hr_console.hr_volunteers.", $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function call(m, args) {
+    return fetch(API + m, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token },
+      body: JSON.stringify(args || {}) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = ""; try { e = JSON.parse(JSON.parse(j._server_messages)[0]).message; } catch (x) {} throw new Error(e || "Something went wrong"); } return j.message; }); });
+  }
+  function resize(file, cb) {
+    var img = new Image(), fr = new FileReader();
+    fr.onload = function () { img.onload = function () { var s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL("image/jpeg", 0.8)); }; img.src = fr.result; };
+    fr.readAsDataURL(file);
+  }
+  function card(t) {
+    var maps = t.latitude ? '<a target="_blank" href="https://www.google.com/maps?q=' + t.latitude + "," + t.longitude + '">Open map</a>' : "";
+    var open = ["Assigned", "Accepted", "On the way"].indexOf(t.status) >= 0;
+    return '<div class="c" data-n="' + esc(t.name) + '"><b>' + esc(t.task_type) + '</b> <span class="st ' + esc(t.status) + '">' + esc(t.status) + "</span><br>" +
+      esc([t.road, t.area].filter(Boolean).join(", ")) + (t.scheduled_on ? " · " + esc(t.scheduled_on) : "") + (t.distance_km ? " · about " + t.distance_km + " km from you" : "") + " " + maps +
+      (t.scheduled_time ? " " + esc(t.scheduled_time) : "") + (t.spot_photo ? '<img class="p" src="' + esc(t.spot_photo) + '">' : "") + (t.admin_note ? '<br><i>Team: ' + esc(t.admin_note) + "</i>" : "") + (t.proof_photo ? '<img class="p" src="' + esc(t.proof_photo) + '">' : "") +
+      (open ? '<div style="margin-top:8px"><select class="s"><option>Accepted</option><option>On the way</option><option>Done</option><option>Could not complete</option><option>Declined</option></select>' +
+        '<br><input type="file" class="f" accept="image/*" capture="environment" style="margin:6px 0"><textarea class="n" rows="2" placeholder="Note (optional)"></textarea>' +
+        '<button class="go">Update</button> <span class="m"></span></div>' : "") + "</div>";
+  }
+  function load() {
+    call("my_tasks").then(function (r) {
+      $("#hi").textContent = "Hello " + r.volunteer + (r.tasks.length ? "" : ". No tasks assigned yet.");
+      $("#loc").style.display = r.can_share_location ? "" : "none";
+      $("#list").innerHTML = r.tasks.map(card).join("");
+    }).catch(function (e) { $("#hi").textContent = e.message; });
+  }
+  $("#loc").onclick = function () {
+    navigator.geolocation.getCurrentPosition(function (p) { call("set_my_location", { lat: p.coords.latitude, lng: p.coords.longitude }).then(load); }, function () { alert("Allow location access to share it."); });
+  };
+  $("#list").onclick = function (e) {
+    if (!e.target.classList.contains("go")) return;
+    var c = e.target.closest(".c"), m = $(".m", c), f = $(".f", c).files[0];
+    function send(photo) {
+      e.target.disabled = true; m.textContent = "Saving...";
+      call("update_task", { name: c.dataset.n, status: $(".s", c).value, note: $(".n", c).value, photo: photo || null })
+        .then(load).catch(function (er) { m.textContent = er.message; e.target.disabled = false; });
+    }
+    f ? resize(f, send) : send(null);
+  };
+  load();
+})();
+</script>
+{% endblock %}
