@@ -44,3 +44,28 @@
 		</div>
 	</details>
 </header>
+<script>
+(function () {
+	/* The home page blocks have ids like hr-about / hr-work; the menu asks for #about / #work. Find whichever exists. */
+	var IDS = { about: ["about", "hr-about"], work: ["work", "hr-work"], impact: ["impact", "hr-impact"], diary: ["diary", "hr-diary"],
+		internships: ["internships", "hr-intern"], map: ["map", "hr-map"], connect: ["connect", "hr-connect"] };
+	var ELSEWHERE = { map: "/trees" };   /* the trees map has its own page when it is not a block on the home page */
+	function find(k) { var c = IDS[k] || []; for (var i = 0; i < c.length; i++) { var e = document.getElementById(c[i]); if (e) return e; } return null; }
+	function go(k, remember) {
+		var e = find(k);
+		if (e) { e.scrollIntoView({ behavior: "smooth", block: "start" }); if (remember && history.replaceState) history.replaceState(null, "", "#" + k); return true; }
+		if (ELSEWHERE[k]) { location.href = ELSEWHERE[k]; return true; }
+		return false;
+	}
+	function norm(p) { return (p || "/").replace(/\/+$/, "") || "/"; }
+	document.addEventListener("click", function (ev) {
+		var a = ev.target.closest ? ev.target.closest(".hrw-header a[href*='#']") : null;
+		if (!a) return;
+		var u = a.getAttribute("href"), i = u.indexOf("#"), k = u.slice(i + 1);
+		if (!IDS[k] || norm(u.slice(0, i)) !== norm(location.pathname)) return;   /* on another page: let the link load the home page first */
+		if (go(k, true)) { ev.preventDefault(); var d = a.closest("details"); if (d) d.removeAttribute("open"); }
+	});
+	function start() { var k = location.hash.slice(1); if (IDS[k]) setTimeout(function () { go(k, false); }, 300); }
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>

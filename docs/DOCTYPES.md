@@ -6,7 +6,7 @@ Every DocType below is referenced by the running code; none is an unused leftove
 
 | Group | DocType | What it stores | Who creates it | Where it is used |
 |---|---|---|---|---|
-| Places | HR Zone | A zone of the city (id, name, coordinator, public description) | Admin | Zone filters, citizen map, dashboards |
+| Places | HR Zone | A zone of the city (id, name, coordinator, public description). New places get a zone made automatically (`zones.py`) | Admin, or automatically | Zone filters, citizen map, dashboards |
 | Places | HR Area | A neighbourhood inside a zone. New typed names start as *Unverified* until merged | Admin; created when someone types a new area | Dropdown everywhere an address is asked |
 | Places | HR Road | A road, linked to a zone | Admin; auto-added from typed names | Addresses, filters |
 | Places | HR Landmark | A landmark near a site, with GPS | Admin | HR Site, HR Request |

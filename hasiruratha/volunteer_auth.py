@@ -7,7 +7,8 @@ Volunteer accounts.
   are all required. The email is confirmed with a one-time code and the volunteer chooses a password.
   A signed-in citizen can upgrade: the same account keeps its requests. The volunteer is inactive
   until an admin approves the HR Application (HR Application form -> Approve).
-* Sign in (/hasiruratha): mobile number + password. Admins use the same screen.
+* Sign in (/volunteer-login): mobile number + password (admins use the same screen), or an approved volunteer
+  can ask for a 6-digit code by email instead.
 * Forgot / set password (/volunteer-reset): code sent to the volunteer's email. Volunteers who were
   added by an admin (or imported) and never had a password use the same screen to set one.
 """
@@ -20,7 +21,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, validate_email_address
 from frappe.utils.password import update_password
 
-from hasiruratha import api, citizen_api, citizen_auth, otp
+from hasiruratha import api, citizen_api, citizen_auth, otp, zones
 
 MIN_PASSWORD = 8
 AVAILABILITY = ("Weekday mornings", "Weekend mornings", "Weekday evenings", "Saturdays", "Sundays", "Flexible")
@@ -63,7 +64,7 @@ def _account_for(mobile10):
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=10, seconds=3600)
 def signup_start(full_name=None, mobile=None, email=None, address=None, road=None, area=None, pincode=None,
-                 zone=None, reason=None, interests=None, availability=None, consent=0):
+                 zone=None, reason=None, interests=None, availability=None, consent=0, new_zone=None):
 	me = frappe.session.user
 	if me != "Guest":
 		if api.PRIVILEGED & set(frappe.get_roles(me)):
@@ -74,16 +75,17 @@ def signup_start(full_name=None, mobile=None, email=None, address=None, road=Non
 	p = frappe._dict(full_name=(full_name or "").strip()[:60], address=(address or "").strip()[:200],
 	                 road=(road or "").strip()[:140], area=(area or "").strip()[:140], pincode=api._digits(pincode),
 	                 zone=zone, reason=(reason or "").strip()[:500], mobile=mobile10, email=email,
-	                 interests=(interests or "").strip()[:300], availability=availability if availability in AVAILABILITY else None)
+	                 interests=(interests or "").strip()[:300], availability=availability if availability in AVAILABILITY else None,
+	                 new_zone=(new_zone or "").strip()[:60] if zone == "__new__" else "")
 	if not cint(consent):
 		frappe.throw(_("Please agree to how we use your details"))
 	missing = [label for label, v in (("name", p.full_name), ("Door no / Cross / Main", p.address), ("road", p.road),
-	                                  ("area", p.area), ("zone", p.zone)) if not v]
+	                                  ("area", p.area), ("zone", p.zone if p.zone != "__new__" else p.new_zone)) if not v]
 	if missing:
 		frappe.throw(_("Please fill in: {0}").format(", ".join(missing)))
 	if len(p.pincode) != 6:
 		frappe.throw(_("Please enter the 6-digit pin code"))
-	if not frappe.db.exists("HR Zone", p.zone):
+	if p.zone != "__new__" and not frappe.db.exists("HR Zone", p.zone):
 		frappe.throw(_("Please choose your zone"))
 
 	vol = api._find_volunteer(mobile10)
@@ -111,6 +113,9 @@ def signup_verify(email=None, code=None, password=None):
 	email = (email or "").strip().lower()
 	pwd = _check_password(password)
 	p = otp.check_code("volunteer_signup", email, code)
+	if p.zone == "__new__":
+		# the email is confirmed now, so it is safe to add the zone the volunteer named (zones.py)
+		p.zone = zones.create_zone(p.get("new_zone"), "a volunteer sign-up") or "Z-OUT-001"
 	user = frappe.db.get_value("User", {"email": email}, "name")
 	if user and api.PRIVILEGED & set(frappe.get_roles(user)):
 		frappe.throw(_("This email cannot be used here."))
@@ -180,6 +185,42 @@ def login(mobile=None, password=None):
 	frappe.local.login_manager.post_login()
 	frappe.form_dict.pop("password", None)
 	return {"success": True, "is_admin": is_admin}
+
+
+# ───────────────────────────── sign in with an email code ─────────────────────────────
+def _may_use_code_login(user):
+	"""Only approved, active volunteers. Admins and System Users always use their password."""
+	if not user:
+		return False
+	roles = set(frappe.get_roles(user))
+	if api.PRIVILEGED & roles or api.VOLUNTEER_ROLE not in roles:
+		return False
+	vol = frappe.db.get_value("HR Volunteer", {"user": user}, ["name", "active"], as_dict=True)
+	return bool(vol and cint(vol.active))
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=600)
+def login_code_start(email=None):
+	email = (email or "").strip().lower()
+	if not validate_email_address(email):
+		frappe.throw(_("Enter a valid email address."))
+	user = frappe.db.get_value("User", {"email": email, "enabled": 1}, "name")
+	if _may_use_code_login(user):
+		otp.send_code("volunteer_login", email, email, {"user": user}, subject=_("Your Hasiru Ratha sign-in code"))
+	# the same answer for everyone, so nobody can find out who is a volunteer
+	return {"success": True, "sent_to": citizen_auth._mask(email)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=20, seconds=600)
+def login_code_verify(email=None, code=None):
+	email = (email or "").strip().lower()
+	data = otp.check_code("volunteer_login", email, code)
+	if not _may_use_code_login(data.get("user")):
+		frappe.throw(_("This email is not an approved volunteer account."))
+	frappe.local.login_manager.login_as(data.user)
+	return {"success": True}
 
 
 # ───────────────────────────── forgot / set password ─────────────────────────────

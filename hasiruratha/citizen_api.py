@@ -19,7 +19,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import add_months, cint, flt, get_fullname, getdate, today, validate_email_address
 
-from hasiruratha import api
+from hasiruratha import api, zones
 from hasiruratha.hasiruratha.doctype.hr_site import hr_site as hs
 
 CITIZEN_ROLE = "HR Citizen"
@@ -86,8 +86,9 @@ def _nominatim(lat, lng):
 	        "address": j.get("display_name") or ""}
 
 
-def suggest_zone(lat, lng, road, area):
-	"""Zone from the nearest registered site (2 km), else from road/area words, else 'Outer Areas'."""
+def suggest_zone(lat, lng, road, area, create=False):
+	"""Zone from the nearest registered site (2 km), else from road/area words. If no zone covers the place and `create`
+	is set (a real submission, not just a preview), a new zone is made for it (zones.py); else 'Outer Areas'."""
 	near = [n for n in hs.get_nearby(lat, lng, 2000) if n.zone_id]
 	if near:
 		n = near[0]
@@ -95,6 +96,10 @@ def suggest_zone(lat, lng, road, area):
 	else:
 		zone = api._zone_for_road("%s %s" % (road or "", area or ""))
 		note = "Matched by road/area name" if zone != "Z-OUT-001" else "No registered site nearby - admin please confirm the zone"
+		if zone == "Z-OUT-001" and create:
+			new = zones.zone_for_new_place(lat, lng, area or road)
+			if new:
+				return new
 	if not frappe.db.exists("HR Zone", zone):
 		zone = None
 	return {"zone_id": zone, "zone_name": frappe.db.get_value("HR Zone", zone, "zone_name") if zone else "", "zone_note": note}
@@ -241,7 +246,7 @@ def plant_core(user, photo, lat, lng, species, road, area, address, existing_sit
 	"""Add a citizen's tree. Reuses an existing spot, or creates a new site + tree."""
 	species = (species or "").strip()[:60] or "Not sure"
 	road, area, address = (road or "").strip()[:140], (area or "").strip()[:140], (address or "").strip()[:400]
-	zone = suggest_zone(lat, lng, road, area)
+	zone = suggest_zone(lat, lng, road, area, create=True)
 	if existing_site:
 		s = frappe.db.get_value("HR Site", existing_site, ["name", "tree_count"], as_dict=True)
 		if not s:

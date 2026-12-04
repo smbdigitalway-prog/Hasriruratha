@@ -15,7 +15,7 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | **Who** | Anyone who plants or reports a tree | Approved helpers who care for trees | Hasiru Ratha core team |
 | **Works in** | Website pages (no Desk) | Website pages + a limited Desk | Frappe Desk |
 | **Role** | `HR Citizen` | `HR Volunteer` | `HR Admin` (or System Manager) |
-| **Sign in** | `/citizen-login`: mobile number + email, then a 6-digit code sent to the email. "Keep me signed in" is optional | `/volunteer-login`: mobile number + password. First time: `/volunteer-signup` (email code, then an admin approves) | Normal Frappe login. Admins can never sign in through the citizen page |
+| **Sign in** | `/citizen-login`: mobile number + email, then a 6-digit code sent to the email. "Keep me signed in" is optional | `/volunteer-login`: mobile number + password, or an email code (approved volunteers only). First time: `/volunteer-signup` (email code, then an admin approves) | Normal Frappe login. Admins can never sign in through the citizen page |
 | **Can do** | Plant a tree, report a tree, raise a request, follow its status, browse the public map, subscribe to events | See and care for their own trees, log care, accept and finish tasks, write Green Diary entries | Review everything, assign volunteers, plan visits, merge or delete duplicates, see dashboards |
 
 ### Citizen pages
@@ -33,7 +33,7 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | Page | What it is |
 |---|---|
 | `/volunteer-signup`, `/volunteer-login`, `/volunteer-reset` | Join (name, mobile, email, address, road, area, pin code, zone, what to help with, free on weekdays / Saturdays / Sundays, email code, password), sign in, set or reset the password. The volunteer gets a **volunteer ID** when they join; an admin approves. The old `/become-a-volunteer` form is retired and redirects here |
-| `/my-trees` | Trees assigned to the volunteer; log watering and other care, add GPS |
+| `/my-trees` | Reached from the *See my trees* button when sign-up finishes, and from the menu. Trees assigned to the volunteer; log watering and other care, add GPS |
 | `/my-tasks` | Tasks the admin assigned: accept, on the way, done (photo needed), declined |
 | `/green-diary-new`, `/gps-tagging`, `/impact` | Add a diary entry, tag GPS on imported trees, see the impact numbers |
 | Desk, workspace "Hasiru Ratha" | Read access to everything, edit only their own trees |
@@ -41,6 +41,7 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 ### Admin (Desk)
 | Where | What it is |
 |---|---|
+| **How many volunteers?** | The *Active Volunteers* and *Volunteer Applications Pending* number cards on the workspace, or the HR Volunteer list (the count is at the top right) |
 | Workspace **Hasiru Ratha Admin** (`/desk/hasiruratha/hasiru_ratha_admin`) | Home for the team: shortcuts, Number Cards, charts. It is built by hand on the site, not shipped in this repo |
 | **Console** (`/app/hr-console`) | Plant a sapling, report a tree, plan a visit, assign volunteers, review duplicates, see citizen submissions and volunteer tasks. Every action needs a photo and a place on the map |
 | **Kanban boards** | One board per status-based DocType (reports, requests, applications, visits ...) |
@@ -49,7 +50,22 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 
 ---
 
-## 2. How the pieces fit together
+## 2. Site, tree and zone: what is what
+
+| | Holds | Example |
+|---|---|---|
+| **HR Zone** | A part of the city. Has many areas | Jayanagar, JP Nagar, Electronic City |
+| **HR Area / HR Road** | Names of places, each inside a zone | Jayanagar 3rd Block, Reddy Mane Road |
+| **HR Site** | The **place**: a *spot* (one place) or a *stretch* (a road length), with GPS, area, road, zone and photo | S-BLR-087, Avarekayi signal |
+| **HR Tree** | The **tree itself** at a site: tree ID, species, sapling or planting type, condition, caretaker | T-0412, Neem, sapling |
+
+One site can hold many trees. Open a site to see its trees; open a tree to see which site it stands on.
+
+**Zones grow by themselves.** When a citizen plants from a place that no zone covers (for example Electronic City), the app finds the locality from the GPS, makes a new zone with that name, and files the areas and roads typed there under it. The same happens when a volunteer picks *My zone is not listed* at sign-up (after the email is confirmed). It works only inside the Bengaluru region, makes at most 5 new zones a day, and marks the zone *made automatically* so an admin can rename or merge it. See `hasiruratha/zones.py`.
+
+---
+
+## 3. How the pieces fit together
 
 ```
 Citizen / volunteer                  Saved first (the admin's inbox)           Processed into the real records
@@ -69,7 +85,7 @@ The status goes back to the citizen automatically, so `/my-status` and `/my-repo
 
 ---
 
-## 3. Where the data lives (DocTypes)
+## 4. Where the data lives (DocTypes)
 
 29 DocTypes, all in the module **Hasiruratha** (`hasiruratha/hasiruratha/doctype/`). Full table: [`docs/DOCTYPES.md`](docs/DOCTYPES.md).
 
@@ -85,7 +101,7 @@ The status goes back to the citizen automatically, so `/my-status` and `/my-repo
 
 ---
 
-## 4. Repository map
+## 5. Repository map
 
 ```
 hasiruratha/                       <- the Frappe app package
@@ -104,6 +120,7 @@ hasiruratha/                       <- the Frappe app package
   api.py, citizen_api.py, citizen_forms.py, request_api.py, care_api.py,
   event_api.py, stats_api.py, public_api.py, boards.py     backend (what the pages call)
   citizen_auth.py, volunteer_auth.py, otp.py                sign-in and email codes
+  zones.py                                                  makes a new zone for a new place
   permissions.py, install.py, renderer.py                   roles, first-time setup, redirects
 docs/                              notes, setup guide, requirements status, doctype list, archive/
 tools/                             test scripts (not part of the running app)
@@ -111,7 +128,7 @@ tools/                             test scripts (not part of the running app)
 
 ---
 
-## 5. Install and deploy
+## 6. Install and deploy
 
 **Frappe Cloud**
 1. Push this repo to GitHub (the root must contain `pyproject.toml` and the `hasiruratha/` folder).
@@ -134,7 +151,7 @@ Phone GPS only works over HTTPS (or localhost).
 
 ---
 
-## 6. Documents and tests
+## 7. Documents and tests
 
 | File | What is in it |
 |---|---|

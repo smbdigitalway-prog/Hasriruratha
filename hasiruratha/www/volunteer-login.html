@@ -4,7 +4,7 @@
 {% block page_content %}
 <div class="hr-page flex flex-col gap-5" style="margin-top:24px">
 		{% set card_title = _("Volunteer sign-in") %}
-		{% set card_sub = _("Hasiru Ratha volunteers and admins. Use your mobile number (admins can also use their email) and password.") %}
+		{% set card_sub = _("Hasiru Ratha volunteers and admins. Use your mobile number (admins can also use their email) and password, or ask for a code by email.") %}
 		{% include "templates/includes/hr_card_head.html" %}
 		{% if next %}<div class="es-alert" data-theme="blue" id="need-signin"><span class="es-alert__title">{{ _("Please sign in to open that page. It is for registered volunteers: if you are new, register below.") }}</span></div>{% endif %}
 		{% if citizen_name %}<p class="text-base text-ink-gray-6 mb-0" id="citizen-note">{{ _("You are signed in as {0} (citizen). Signing in here switches to your volunteer account.").format(citizen_name) }}</p>{% endif %}
@@ -22,6 +22,23 @@
 			<div id="login-err" class="es-alert hr-hidden"></div>
 			<button class="es-button w-full" data-variant="solid" type="submit" id="login-btn">{{ _("Sign in") }}</button>
 		</form>
+
+		<div id="code-box" class="flex flex-col gap-3 hr-hidden">
+			<div class="form-group flex flex-col items-start gap-1.5 mb-0">
+				<label class="text-base text-ink-gray-5 w-full mb-0" for="ce">{{ _("Your email") }}</label>
+				<input id="ce" type="email" class="form-control" autocomplete="email" placeholder="you@example.com">
+			</div>
+			<button type="button" class="es-button w-full" id="code-send">{{ _("Email me a code") }}</button>
+			<div id="code-step" class="flex flex-col gap-3 hr-hidden">
+				<div class="form-group flex flex-col items-start gap-1.5 mb-0">
+					<label class="text-base text-ink-gray-5 w-full mb-0" for="ck">{{ _("Code from the email") }}</label>
+					<input id="ck" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+				</div>
+				<button type="button" class="es-button w-full" data-variant="solid" id="code-go">{{ _("Sign in") }}</button>
+			</div>
+			<div id="code-msg" class="es-alert hr-hidden"></div>
+		</div>
+		<p class="text-base text-ink-gray-5 text-center mb-0"><a href="#" id="toggle-code" class="text-ink-gray-7">{{ _("Sign in with an email code instead") }}</a></p>
 
 		<div class="flex flex-col gap-3">
 			<a class="es-button w-full" href="/volunteer-signup">{{ _("New volunteer? Register") }}</a>
@@ -49,6 +66,32 @@
 			if (!r || !r.success) throw new Error((r && r.error) || "Could not sign in. Please try again.");
 			location.replace(NEXT || (r.is_admin ? DESK_HOME : "/desk/hasiruratha/hasiru_ratha"));
 		} catch (err) { HR.msg(m, err.message); b.disabled = false; b.removeAttribute("aria-busy"); }
+	};
+	HR.$("#toggle-code").onclick = (e) => {
+		e.preventDefault();
+		const box = HR.$("#code-box"), form = HR.$("#login-form"), hide = !box.classList.contains("hr-hidden");
+		box.classList.toggle("hr-hidden", hide); form.classList.toggle("hr-hidden", !hide);
+		HR.$("#toggle-code").textContent = hide ? "Sign in with an email code instead" : "Sign in with mobile number and password instead";
+	};
+	HR.$("#code-send").onclick = async function () {
+		const m = HR.$("#code-msg"); HR.msg(m, "");
+		if (!HR.$("#ce").value.includes("@")) return HR.msg(m, "Enter the email you registered with.");
+		this.disabled = true;
+		try {
+			const r = await HR.call("hasiruratha.volunteer_auth.login_code_start", { email: HR.$("#ce").value.trim() }, true);
+			HR.$("#code-step").classList.remove("hr-hidden");
+			HR.msg(m, "If this email belongs to an approved volunteer, a code is on its way to " + r.sent_to + ". It is valid for 10 minutes.");
+			HR.$("#ck").focus();
+		} catch (err) { HR.msg(m, err.message); }
+		this.disabled = false;
+	};
+	HR.$("#code-go").onclick = async function () {
+		const m = HR.$("#code-msg"); HR.msg(m, "");
+		this.disabled = true;
+		try {
+			await HR.call("hasiruratha.volunteer_auth.login_code_verify", { email: HR.$("#ce").value.trim(), code: HR.$("#ck").value.trim() }, true);
+			location.replace(NEXT || "/desk/hasiruratha/hasiru_ratha");
+		} catch (err) { HR.msg(m, err.message); this.disabled = false; }
 	};
 })();
 </script>
