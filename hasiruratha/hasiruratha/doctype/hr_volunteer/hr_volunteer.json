@@ -146,7 +146,7 @@
    "fieldname": "availability",
    "fieldtype": "Select",
    "label": "Availability",
-   "options": "\nWeekday mornings\nWeekend mornings\nWeekday evenings\nFlexible",
+   "options": "\nWeekday mornings\nWeekend mornings\nWeekday evenings\nSaturdays\nSundays\nFlexible",
    "in_standard_filter": 1
   },
   {

@@ -1,98 +1,146 @@
-# Hasiruratha (Frappe app)
+# Hasiru Ratha (Frappe app)
 
-Hasiru Ratha plantation tracker rebuilt on Frappe. Same volunteer app (map, zones, sites,
-trees, visits, team, dashboard), same look, now backed by real DocTypes instead of a Google Sheet.
+A tree-planting and tree-care system for Bengaluru, built on the Frappe framework.
+Citizens plant and report trees, volunteers look after them, and the admin team runs everything from the Frappe Desk.
 
-* Volunteer app: `/hasiruratha`  (mobile number sign-in)
-* Admin: the normal Frappe desk `/app` (roles **HR Admin** or **System Manager**), and the same
-  `/hasiruratha` page once signed in as an admin
+* Live site: `hasiruratha.nvi.frappe.cloud`
+* Needs Frappe v15 or v16 (see `pyproject.toml`)
 
-## DocTypes (1:1 with the old Sheet tabs)
+---
 
-| Sheet tab   | DocType        | Name (primary key) |
-|-------------|----------------|--------------------|
-| Zones       | HR Zone        | zone_id            |
-| Sites       | HR Site        | site_id            |
-| Trees       | HR Tree        | tree_id            |
-| Visits      | HR Visit       | visit_id           |
-| Conditions  | HR Condition   | condition_id       |
-| Volunteers  | HR Volunteer   | volunteer_id       |
-| -           | Hasiruratha Settings (single) | Google keys, login switches |
+## 1. Who uses it, and where
 
-Column names are unchanged except `Sites.name -> site_name` and `Volunteers.name -> volunteer_name`
-(Frappe reserves `name`). The browser app still sees `name`.
+| | Citizen | Volunteer | Admin |
+|---|---|---|---|
+| **Who** | Anyone who plants or reports a tree | Approved helpers who care for trees | Hasiru Ratha core team |
+| **Works in** | Website pages (no Desk) | Website pages + a limited Desk | Frappe Desk |
+| **Role** | `HR Citizen` | `HR Volunteer` | `HR Admin` (or System Manager) |
+| **Sign in** | `/citizen-login`: mobile number + email, then a 6-digit code sent to the email. "Keep me signed in" is optional | `/volunteer-login`: mobile number + password. First time: `/volunteer-signup` (email code, then an admin approves) | Normal Frappe login. Admins can never sign in through the citizen page |
+| **Can do** | Plant a tree, report a tree, raise a request, follow its status, browse the public map, subscribe to events | See and care for their own trees, log care, accept and finish tasks, write Green Diary entries | Review everything, assign volunteers, plan visits, merge or delete duplicates, see dashboards |
 
-## Install
+### Citizen pages
+| Page | What it is |
+|---|---|
+| `/hasiru-ratha` | The public home page (a Frappe Web Page made of "HR Block ..." sections) |
+| `/trees` | Public map of every planting spot. No volunteer details are shown |
+| `/plant`, `/report` | Guided "plant a tree" and "report a tree" flows (photo, location, a few questions) |
+| `/plant-a-tree/new`, `/report-a-tree/new` | The same actions as Frappe Web Forms |
+| `/request`, `/my-requests` | Raise a "new location" or "maintenance" request and follow it |
+| `/my-reports`, `/my-trees`, `/my-status` | The citizen's own reports, trees and progress |
+| `/events`, `/green-diary`, `/internship` | Events to subscribe to, the Green Diary, internship applications |
 
-    bench get-app https://github.com/<you>/hasiruratha
-    bench --site <site> install-app hasiruratha
-    bench --site <site> migrate
+### Volunteer pages
+| Page | What it is |
+|---|---|
+| `/volunteer-signup`, `/volunteer-login`, `/volunteer-reset` | Join (name, mobile, email, address, road, area, pin code, zone, what to help with, free on weekdays / Saturdays / Sundays, email code, password), sign in, set or reset the password. The volunteer gets a **volunteer ID** when they join; an admin approves. The old `/become-a-volunteer` form is retired and redirects here |
+| `/my-trees` | Trees assigned to the volunteer; log watering and other care, add GPS |
+| `/my-tasks` | Tasks the admin assigned: accept, on the way, done (photo needed), declined |
+| `/green-diary-new`, `/gps-tagging`, `/impact` | Add a diary entry, tag GPS on imported trees, see the impact numbers |
+| Desk, workspace "Hasiru Ratha" | Read access to everything, edit only their own trees |
 
-Then open **Hasiruratha Settings** and fill in:
+### Admin (Desk)
+| Where | What it is |
+|---|---|
+| Workspace **Hasiru Ratha Admin** (`/desk/hasiruratha/hasiru_ratha_admin`) | Home for the team: shortcuts, Number Cards, charts. It is built by hand on the site, not shipped in this repo |
+| **Console** (`/app/hr-console`) | Plant a sapling, report a tree, plan a visit, assign volunteers, review duplicates, see citizen submissions and volunteer tasks. Every action needs a photo and a place on the map |
+| **Kanban boards** | One board per status-based DocType (reports, requests, applications, visits ...) |
+| **Number Cards and charts** | Trees planted, open reports, pending volunteer applications, volunteer hours ... |
+| **Approve / Reject** | On the *HR Application* and *HR Volunteer Request* forms |
 
-Both Google keys are **optional**. With the fields empty the app uses free OpenStreetMap everywhere
-(maps in the Desk and website, road/area lookup from a pin, and place search). Add keys later only if you want
-Google's address quality:
+---
 
-1. *Maps JavaScript key (browser)* - restrict by HTTP referrer to your site URL
-2. *Geocoding key (server)* - a SEPARATE key, restricted to the Geocoding API only
+## 2. How the pieces fit together
 
-## Local demo data
+```
+Citizen / volunteer                  Saved first (the admin's inbox)           Processed into the real records
+-------------------                  -------------------------------           -------------------------------
+/plant, /plant-a-tree      ---->     HR Citizen Planting          ---->        HR Site + HR Tree
+/report, /report-a-tree    ---->     HR Citizen Report            ---->        HR Tree Report
+/volunteer-signup          ---->     (email code, then saved)     ---->        HR Volunteer (volunteer ID) + HR Application
+/request                   ---->     HR Request                   (admin decides)
 
-    bench --site <site> execute hasiruratha.install.make_demo_data
+Admin (Desk / Console)  ->  assigns volunteers (HR Volunteer Task), plans HR Visit, resolves reports,
+                            decides duplicates (HR Duplicate Report -> keep / merge / delete -> HR Deleted Site)
+```
+The "saved first, processed after" step lives in `hasiruratha/citizen_forms.py` and `citizen_api.py`.
+The status goes back to the citizen automatically, so `/my-status` and `/my-reports` stay current.
 
-## Backend API
+**Duplicate protection:** a new site within 25 m of an existing one (or on the same road and area within 150 m) is set to *Needs Review*. An admin then keeps it, merges it, deletes it, or re-plants it.
 
-Browser -> `POST /api/method/hasiruratha.api.call` with `action` + JSON `data`
-(same action names as the old Apps Script). Also: `login_phone`, `register_phone`, `upload_photo`.
+---
 
-## Test locally (Frappe v15 dev bench)
+## 3. Where the data lives (DocTypes)
 
-    cd ~/frappe-bench
-    bench get-app /path/to/hasiruratha          # or the GitHub URL once pushed
-    bench new-site hasiruratha.localhost --install-app hasiruratha
-    bench --site hasiruratha.localhost execute hasiruratha.install.make_demo_data   # optional sample data
-    bench start
-    # open http://hasiruratha.localhost:8000/hasiruratha
+29 DocTypes, all in the module **Hasiruratha** (`hasiruratha/hasiruratha/doctype/`). Full table: [`docs/DOCTYPES.md`](docs/DOCTYPES.md).
 
-* Admin: tick "Admin login" on the first screen -> normal Frappe login (Administrator or a user with role HR Admin)
-* Volunteer: register with a mobile number on the same screen
-* Automated check: `python tools/smoke_test.py` (server must be running)
+| Group | DocTypes |
+|---|---|
+| **Places** | HR Zone, HR Area, HR Road, HR Landmark, HR Route, HR Site (spot or stretch), HR Tree, HR Species |
+| **Care of trees** | HR Tree Report, HR Visit, HR Care Log, HR Condition |
+| **Volunteers** | HR Volunteer, HR Application, HR Volunteer Task (and HR Volunteer Request, retired, see docs/DOCTYPES.md) |
+| **Citizen submissions** | HR Citizen Planting, HR Citizen Report, HR Request |
+| **Duplicates** | HR Duplicate Report, HR Deleted Site |
+| **Community and website** | HR Event, HR Event Subscription, HR Diary Entry, HR Internship Application, HR Milestone, HR Gallery Image, Hasiruratha Settings |
+| **Sign-in support** | HR Device Login ("keep me signed in" on a phone) |
 
-Geolocation on a phone needs HTTPS (or localhost). Use Frappe Cloud / a tunnel for real phone GPS tests.
+---
 
-## Deploy on Frappe Cloud
+## 4. Repository map
 
-1. Push this folder to a GitHub repo (the repo root must contain `pyproject.toml` and the `hasiruratha/` package).
-2. Frappe Cloud -> Apps -> *Add App* -> from GitHub -> pick the repo/branch.
-3. Create a Bench Group (Frappe v15) with this app, deploy, then *New Site* on that bench with the app installed.
-4. On the site open *Hasiruratha Settings*, add the two Google keys, then visit `https://<site>/hasiruratha`.
-5. Create your admin users in Frappe and give them the role **HR Admin**.
+```
+hasiruratha/                       <- the Frappe app package
+  hooks.py, modules.txt            app wiring (roles, doc events, website include, jinja helpers)
+  hasiruratha/                     the module
+    doctype/                       the 29 DocTypes (json + python + js)
+    page/hr_console/               the admin Console (hr_console.py/js) and volunteer tasks (hr_volunteers.py)
+    web_form/                      plant-a-tree, report-a-tree, become-a-volunteer
+    web_template/                  HR Navbar, Hero, Impact, Footer ... (website building blocks)
+    number_card/, dashboard*/      Desk number cards and charts
+  www/                             website pages (/trees, /request, /my-tasks, /volunteer-login ...)
+  templates/                       page templates and includes used by www/
+  website_content/                 source of the "HR Block ..." sections and the map scripts
+  public/                          css, js, and the site photos
+  patches/ + patches.txt           one-time upgrades that run on migrate
+  api.py, citizen_api.py, citizen_forms.py, request_api.py, care_api.py,
+  event_api.py, stats_api.py, public_api.py, boards.py     backend (what the pages call)
+  citizen_auth.py, volunteer_auth.py, otp.py                sign-in and email codes
+  permissions.py, install.py, renderer.py                   roles, first-time setup, redirects
+docs/                              notes, setup guide, requirements status, doctype list, archive/
+tools/                             test scripts (not part of the running app)
+```
 
-Importing the old Sheet: Frappe *Data Import* per DocType, in this order: HR Zone, HR Volunteer, HR Site, HR Tree, HR Visit, HR Condition.
-Use the Sheet headers; rename `name` to `site_name` / `volunteer_name`, and put the old ID in `site_id` / `tree_id` / etc.
+---
 
+## 5. Install and deploy
 
-## Duplicate sites
-New sites close to an existing one (25 m, or same road/area within 150 m) are set to *Needs Review* and an admin approves or merges them. See `docs/PROJECT_NOTES.md`.
-Actions: `getNearbySites` (all members), `approveSite` / `mergeSite` (admin).
+**Frappe Cloud**
+1. Push this repo to GitHub (the root must contain `pyproject.toml` and the `hasiruratha/` folder).
+2. Frappe Cloud: add the app from GitHub, deploy, then **Update app**.
+3. Run **Migrate**. This creates the roles, DocTypes, Web Forms and runs new patches.
+4. Add an outgoing **Email Account** (Settings, Email Account). Citizen and volunteer codes cannot be sent without it. If a person says no code arrives, this is the first thing to check (Email Account list: one account with *Enable Outgoing* and *Default Outgoing* ticked), then the Email Queue and Error Log lists.
+5. Open **Hasiruratha Settings**. The Google keys are optional; without them the app uses OpenStreetMap.
+6. Give your admin users the role **HR Admin**.
 
+**Local bench**
+```
+bench get-app https://github.com/smbdigitalway-prog/Hasriruratha
+bench new-site hasiruratha.localhost --install-app hasiruratha
+bench --site hasiruratha.localhost execute hasiruratha.install.make_demo_data   # optional sample data
+bench start     # then open http://hasiruratha.localhost:8000/trees
+```
+Phone GPS only works over HTTPS (or localhost).
 
-## Admin Console (Desk -> Hasiru Ratha Console)
-Every action needs photo evidence and a place the admin can see.
+**Home page "Log in" buttons:** the block "HR Block Login" on the Web Page takes its links from *Edit Values*. Set *Log in link* to `/citizen-login` and *Sign up link* to `/volunteer-signup` so visitors never land on Frappe's own `/login`.
 
-* **Find a place** (used by Report, Visit and Assign): type an area, road or tree ID, tap an area/road chip to browse,
-  use *My location*, or tap the map. Results are cards with photo, tree/site ID, road, area, GPS, status, and
-  *Already reported* / *Visit planned* badges. Nothing is typed blind.
-* **Plant a sapling**: search or pin the spot (drag to adjust), road and area fill in by themselves, photo is mandatory.
-  If a tree or site is within 25 m the admin sees the neighbours with photos and chooses *Move the pin*,
-  *Find a free spot for me* or *Plant anyway* (goes to duplicate review).
-* **Report a tree**: pick the tree from the cards (photo + GPS). If it already has an open report the admin is told
-  which one and must tick *Report again anyway*. Photo mandatory.
-* **Plan a visit**: pick the site card (area, road, GPS, photo). The site photo is used as evidence, or the admin attaches one.
-  The visit keeps area and zone; a second visit for the same site and day asks for confirmation.
-* **Assign a volunteer**: pick the report or tree card; volunteers from the same area are listed first.
+---
 
-Server side: `hasiruratha/hasiruratha/page/hr_console/hr_console.py` (`find_places`, `find_reports`, `check_spot`,
-`where_is`, `search_map`, `plant_sapling`, `report_tree`, `plan_visit`, `assign`). All refuse a request without a photo.
-Check on a dev bench: paste `tools/test_console_evidence.py` into `bench console` and run `run()`.
+## 6. Documents and tests
+
+| File | What is in it |
+|---|---|
+| [`docs/FRAPPE_SETUP.md`](docs/FRAPPE_SETUP.md) | Setup steps on the site: Web Forms, roles, Email Account |
+| [`docs/DOCTYPES.md`](docs/DOCTYPES.md) | Every DocType: what it stores, who fills it, where it is used |
+| [`docs/REQUIREMENTS_STATUS.md`](docs/REQUIREMENTS_STATUS.md) | The 22 requirements from the review meetings and their status |
+| [`docs/PROJECT_NOTES.md`](docs/PROJECT_NOTES.md) | Design decisions and the dated changelog |
+| `docs/archive/` | Older install and change notes, kept for history |
+| `tools/` | `smoke_test.py` (needs a running dev server), `test_console_evidence.py` (run in `bench console`), flow tests, and `e2e/` phone-size browser tests |

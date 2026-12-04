@@ -43,5 +43,9 @@ jinja = {"methods": [
 ]}
 
 # the old dashboard page from the first version of the app is retired
-website_redirects = [{"source": "/dashboard", "target": "/desk/hasiruratha/hasiru_ratha"}]
+website_redirects = [
+	{"source": "/dashboard", "target": "/desk/hasiruratha/hasiru_ratha"},
+	# the old "Become a volunteer" web form is retired: there is one volunteer sign-up (email code, volunteer ID, area, road, availability)
+	{"source": "/become-a-volunteer(/new)?/?", "target": "/volunteer-signup"},
+]
 page_js = {"hr-console": "public/js/hr_console_ext.js"}
