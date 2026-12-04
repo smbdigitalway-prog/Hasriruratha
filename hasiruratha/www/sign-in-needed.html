@@ -1,9 +1,8 @@
 {% extends "templates/web.html" %}
 {% block title %}{{ _("Sign in or register") }} · Hasiru Ratha{% endblock %}
-{% block style %}{{ include_style('login.bundle.css') }}{% include "templates/includes/hr_ui.html" %}{% endblock %}
+{% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
 {% block page_content %}
-<section class="for-login">
-	<div class="login-content page-card flex flex-col gap-5">
+<div class="hr-page flex flex-col gap-5" style="margin-top:24px">
 		{% if who == "guest" %}
 			{% set card_title = _("Please sign in first") %}
 			{% set card_sub = _("This part of Hasiru Ratha is for the admin team. Please sign in with your admin account.") if admin_area
@@ -42,8 +41,7 @@
 			<p class="text-base text-ink-gray-5 text-center mb-0">{{ _("Just want to report a spot or a tree that needs care?") }}
 				<a class="text-ink-gray-7" href="/request">{{ _("Raise a request") }}</a> · <a class="text-ink-gray-7" href="/trees">{{ _("See the map") }}</a></p>
 		</div>
-	</div>
-</section>
+</div>
 {% endblock %}
 {% block script %}
 {{ super() }}

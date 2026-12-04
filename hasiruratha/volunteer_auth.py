@@ -23,7 +23,7 @@ from frappe.utils.password import update_password
 from hasiruratha import api, citizen_api, citizen_auth, otp
 
 MIN_PASSWORD = 8
-AVAILABILITY = ("Weekday mornings", "Weekend mornings", "Weekday evenings", "Flexible")
+AVAILABILITY = ("Weekday mornings", "Weekend mornings", "Weekday evenings", "Saturdays", "Sundays", "Flexible")
 PLACEHOLDER_EMAIL = re.compile(r"@volunteer\.hasiruratha\.local$")
 
 
@@ -137,7 +137,7 @@ def signup_verify(email=None, code=None, password=None):
 		                                               "consent_given": 1})
 	if frappe.session.user == "Guest":
 		frappe.local.login_manager.login_as(user)
-	return {"success": True, "approved": bool(res.get("already")), "pending": not res.get("already")}
+	return {"success": True, "approved": bool(res.get("already")), "pending": not res.get("already"), "volunteer_id": vol_name}
 
 
 # ───────────────────────────── sign in ─────────────────────────────

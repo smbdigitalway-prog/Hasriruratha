@@ -1,10 +1,8 @@
 {% extends "templates/web.html" %}
 {% block title %}Sign in · Hasiru Ratha{% endblock %}
-{% block style %}{{ include_style('login.bundle.css') }}{% include "templates/includes/hr_ui.html" %}{% endblock %}
-{% block navbar %}{% endblock %}
+{% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
 {% block page_content %}
-<section class="for-login">
-	<div class="login-content page-card flex flex-col gap-5">
+<div class="hr-page flex flex-col gap-5" style="margin-top:24px">
 		{% set card_title = _("Sign in to raise a request") %}
 		{% set card_sub = _("Use your mobile number and email. The first time on this phone we email you a 6-digit code.") %}
 		{% include "templates/includes/hr_card_head.html" %}
@@ -43,8 +41,7 @@
 			<p class="mb-0 text-center">{{ _("Volunteer?") }} <a class="text-ink-gray-7" href="/volunteer-login">{{ _("Sign in") }}</a> ·
 				<a class="text-ink-gray-7" href="/volunteer-signup">{{ _("Become a volunteer") }}</a></p>
 		</div>
-	</div>
-</section>
+</div>
 {% endblock %}
 {% block script %}
 {{ super() }}

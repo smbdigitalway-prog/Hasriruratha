@@ -1,10 +1,8 @@
 {% extends "templates/web.html" %}
 {% block title %}Set your password · Hasiru Ratha{% endblock %}
-{% block style %}{{ include_style('login.bundle.css') }}{% include "templates/includes/hr_ui.html" %}{% endblock %}
-{% block navbar %}{% endblock %}
+{% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
 {% block page_content %}
-<section class="for-login">
-	<div class="login-content page-card flex flex-col gap-5">
+<div class="hr-page flex flex-col gap-5" style="margin-top:24px">
 		{% set card_title = _("Forgot or set your password") %}
 		{% set card_sub = _("For volunteers. We email a code to the address on your volunteer record.") %}
 		{% include "templates/includes/hr_card_head.html" %}
@@ -42,8 +40,7 @@
 		</div>
 
 		<p class="text-base text-center mb-0"><a class="text-ink-gray-5" href="/volunteer-login">{{ _("Back to sign in") }}</a></p>
-	</div>
-</section>
+</div>
 {% endblock %}
 {% block script %}
 {{ super() }}
