@@ -26,6 +26,7 @@ from hasiruratha import api, otp
 
 CITIZEN_ROLE = "HR Citizen"
 ALLOWED_ROLES = {CITIZEN_ROLE, api.VOLUNTEER_ROLE}
+PLACEHOLDER_DOMAIN = "citizens.hasiruratha.invalid"   # made-up login emails for people who gave only a phone number
 DEVICE_COOKIE = "hr_device"
 DEVICE_DAYS = 365
 
@@ -127,7 +128,7 @@ def quick_login(identifier=None, full_name=None, remember=1):
 		# A volunteer's own number or email may also be used to browse as a plain citizen. That never opens the volunteer's
 		# account (they sign in with a code for volunteer work): it gets its own citizen account that holds no phone or email.
 		key = mobile10 or hashlib.sha256(email.encode()).hexdigest()[:16]
-		citizen_email, email, mobile10 = "v%s@citizens.hasiruratha.invalid" % key, "", ""
+		citizen_email, email, mobile10 = "v%s@%s" % (key, PLACEHOLDER_DOMAIN), "", ""
 		user = frappe.db.get_value("User", {"email": citizen_email}, "name")
 	else:
 		citizen_email = None
@@ -141,7 +142,7 @@ def quick_login(identifier=None, full_name=None, remember=1):
 	else:
 		if not name:
 			return {"success": True, "need_name": True}
-		login_email = citizen_email or email or "%s@citizens.hasiruratha.invalid" % mobile10   # phone-only citizens: a placeholder that never gets mail
+		login_email = citizen_email or email or "%s@%s" % (mobile10, PLACEHOLDER_DOMAIN)   # phone-only citizens: a placeholder that never gets mail
 		frappe.get_doc({
 			"doctype": "User", "email": login_email, "first_name": name, "mobile_no": mobile10 or None,
 			"enabled": 1, "user_type": "Website User", "send_welcome_email": 0,

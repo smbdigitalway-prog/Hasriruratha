@@ -32,9 +32,16 @@ PLACEHOLDER_EMAIL = re.compile(r"@volunteer\.hasiruratha\.local$")
 def _users_with_mobile(mobile10):
 	out = []
 	for u in frappe.get_all("User", {"mobile_no": ["like", "%" + mobile10]}, ["name", "mobile_no"]):
-		if api._last10(u.mobile_no) == mobile10:
+		if api._last10(u.mobile_no) == mobile10 and not u.name.endswith("@" + citizen_auth.PLACEHOLDER_DOMAIN):
 			out.append(u.name)
 	return out
+
+
+def _release_placeholder_mobile(mobile10):
+	"""mobile_no is unique in Frappe: a phone-only citizen account gives the number up when a real account needs it."""
+	for u in frappe.get_all("User", {"mobile_no": ["like", "%" + mobile10]}, ["name", "mobile_no"]):
+		if api._last10(u.mobile_no) == mobile10 and u.name.endswith("@" + citizen_auth.PLACEHOLDER_DOMAIN):
+			frappe.db.set_value("User", u.name, "mobile_no", None)
 
 
 def _check_password(pwd):
@@ -61,11 +68,17 @@ def _account_for(mobile10):
 
 
 # ───────────────────────────── sign up ─────────────────────────────
+def _signup_session():
+	"""Signed-in user for sign-up. A phone-only citizen (made-up email) counts as a guest: the real email is typed and confirmed."""
+	u = frappe.session.user
+	return "Guest" if u == "Guest" or u.endswith("@" + citizen_auth.PLACEHOLDER_DOMAIN) else u
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=10, seconds=3600)
 def signup_start(full_name=None, mobile=None, email=None, address=None, road=None, area=None, pincode=None,
                  zone=None, reason=None, interests=None, availability=None, consent=0, new_zone=None):
-	me = frappe.session.user
+	me = _signup_session()
 	if me != "Guest":
 		if api.PRIVILEGED & set(frappe.get_roles(me)):
 			frappe.throw(_("You are signed in as an admin. Sign out first."))
@@ -122,6 +135,7 @@ def signup_verify(email=None, code=None, password=None):
 	if not user:
 		if [u for u in _users_with_mobile(p.mobile) if u != email]:
 			frappe.throw(_("This mobile number is already registered with another email. Please use that email, or sign in."))
+		_release_placeholder_mobile(p.mobile)
 		frappe.get_doc({
 			"doctype": "User", "email": email, "first_name": p.full_name, "mobile_no": p.mobile, "enabled": 1,
 			"user_type": "Website User", "send_welcome_email": 0, "new_password": secrets.token_urlsafe(24),
@@ -143,7 +157,7 @@ def signup_verify(email=None, code=None, password=None):
 		                                               "pincode": p.pincode, "primary_zone_id": p.zone,
 		                                               "interests": p.get("interests"), "availability": p.get("availability"),
 		                                               "consent_given": 1})
-	if frappe.session.user == "Guest":
+	if _signup_session() == "Guest":
 		frappe.local.login_manager.login_as(user)
 	otp.consume("volunteer_signup", email)
 	return {"success": True, "approved": bool(res.get("already")), "pending": not res.get("already"), "volunteer_id": vol_name}
