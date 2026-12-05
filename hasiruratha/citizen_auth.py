@@ -124,8 +124,14 @@ def quick_login(identifier=None, full_name=None, remember=1):
 		if len(mobile10) < 10:
 			frappe.throw(_("Please enter a 10-digit mobile number, or an email"))
 	if _is_volunteer_identity(email, mobile10):
-		frappe.throw(_("Volunteers sign in with a code. Please use Volunteer sign in."))
-	user = _user_by(email, mobile10)
+		# A volunteer's own number or email may also be used to browse as a plain citizen. That never opens the volunteer's
+		# account (they sign in with a code for volunteer work): it gets its own citizen account that holds no phone or email.
+		key = mobile10 or hashlib.sha256(email.encode()).hexdigest()[:16]
+		citizen_email, email, mobile10 = "v%s@citizens.hasiruratha.invalid" % key, "", ""
+		user = frappe.db.get_value("User", {"email": citizen_email}, "name")
+	else:
+		citizen_email = None
+		user = _user_by(email, mobile10)
 	if user:
 		roles = set(frappe.get_roles(user))
 		if api.PRIVILEGED & roles or api.VOLUNTEER_ROLE in roles or not (ALLOWED_ROLES & roles):
@@ -135,7 +141,7 @@ def quick_login(identifier=None, full_name=None, remember=1):
 	else:
 		if not name:
 			return {"success": True, "need_name": True}
-		login_email = email or "%s@citizens.hasiruratha.invalid" % mobile10      # phone-only citizens: a placeholder that never gets mail
+		login_email = citizen_email or email or "%s@citizens.hasiruratha.invalid" % mobile10   # phone-only citizens: a placeholder that never gets mail
 		frappe.get_doc({
 			"doctype": "User", "email": login_email, "first_name": name, "mobile_no": mobile10 or None,
 			"enabled": 1, "user_type": "Website User", "send_welcome_email": 0,

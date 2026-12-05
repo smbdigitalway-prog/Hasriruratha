@@ -192,40 +192,67 @@ def login(mobile=None, password=None):
 
 
 # ───────────────────────────── sign in with an email code ─────────────────────────────
-def _may_use_code_login(user):
-	"""Only approved, active volunteers. Admins and System Users always use their password."""
-	if not user:
-		return False
-	roles = set(frappe.get_roles(user))
-	if api.PRIVILEGED & roles or api.VOLUNTEER_ROLE not in roles:
-		return False
-	vol = frappe.db.get_value("HR Volunteer", {"user": user}, ["name", "active"], as_dict=True)
-	return bool(vol and cint(vol.active))
+VOL_FIELDS = ["name", "volunteer_name", "email", "phone", "active", "user"]
 
 
-def _code_identity(ident):
-	"""(key for the code, user) from a mobile number or an email."""
+def _volunteer_for(ident):
+	"""(key for the code, HR Volunteer row or None) from a mobile number or an email."""
 	ident = (ident or "").strip()
 	if "@" in ident:
 		email = ident.lower()
 		if not validate_email_address(email):
 			frappe.throw(_("Enter a valid mobile number or email address."))
-		return email, frappe.db.get_value("User", {"email": email}, "name")
+		vol = frappe.db.get_value("HR Volunteer", {"email": email}, VOL_FIELDS, as_dict=True)
+		if not vol:
+			user = frappe.db.get_value("User", {"email": email}, "name")
+			vol = frappe.db.get_value("HR Volunteer", {"user": user}, VOL_FIELDS, as_dict=True) if user else None
+		return email, vol
 	m = api._last10(ident)
 	if len(m) < 10:
 		frappe.throw(_("Enter a valid mobile number or email address."))
-	vol = api._find_volunteer(m)
-	return m, (vol.user if vol else None)
+	found = api._find_volunteer(m)
+	return m, (frappe.db.get_value("HR Volunteer", found.name, VOL_FIELDS, as_dict=True) if found else None)
+
+
+def _volunteer_email(vol):
+	"""Where the code goes: the account's email, else the email on the volunteer record."""
+	mail = (frappe.db.get_value("User", vol.user, "email") if vol.user else "") or vol.email or ""
+	return mail.strip().lower()
+
+
+def _volunteer_user(vol):
+	"""The Website User of this volunteer. Volunteers added by an admin or imported have none yet: it is made now."""
+	email = _volunteer_email(vol)
+	user = vol.user or frappe.db.get_value("User", {"email": email}, "name")
+	if user:
+		if api.PRIVILEGED & set(frappe.get_roles(user)):
+			frappe.throw(_("Admins sign in with their password on the normal login page."))
+		if not cint(frappe.db.get_value("User", user, "enabled")):
+			frappe.throw(_("This account is disabled. Please contact Hasiru Ratha."))
+	else:
+		m = api._last10(vol.phone)
+		frappe.get_doc({
+			"doctype": "User", "email": email, "first_name": vol.volunteer_name or "Volunteer", "enabled": 1,
+			"user_type": "Website User", "send_welcome_email": 0, "new_password": secrets.token_urlsafe(24),
+			"mobile_no": m if m and not _users_with_mobile(m) else None, "roles": [{"role": api.VOLUNTEER_ROLE}],
+		}).insert(ignore_permissions=True)
+		user = email
+	if api.VOLUNTEER_ROLE not in frappe.get_roles(user):
+		frappe.get_doc("User", user).add_roles(api.VOLUNTEER_ROLE)
+	if vol.user != user:
+		frappe.db.set_value("HR Volunteer", vol.name, "user", user)
+	return user
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=10, seconds=600)
 def login_code_start(identifier=None, email=None):
-	"""Volunteer sign-in: type your mobile number or email, get a 6-digit code at the email you registered with."""
-	key, user = _code_identity(identifier or email)
-	if _may_use_code_login(user):
-		otp.send_code("volunteer_login", key, frappe.db.get_value("User", user, "email"), {"user": user},
-		              subject=_("Your Hasiru Ratha sign-in code"))
+	"""Volunteer sign-in: type your mobile number or email, get a 6-digit code at the email on your volunteer record."""
+	key, vol = _volunteer_for(identifier or email)
+	if vol and cint(vol.active):
+		to = _volunteer_email(vol)
+		if validate_email_address(to):
+			otp.send_code("volunteer_login", key, to, {"vol": vol.name}, subject=_("Your Hasiru Ratha sign-in code"))
 	# the same answer for everyone, so nobody can find out who is a volunteer
 	return {"success": True}
 
@@ -233,11 +260,14 @@ def login_code_start(identifier=None, email=None):
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=20, seconds=600)
 def login_code_verify(identifier=None, code=None, email=None):
-	key, _user = _code_identity(identifier or email)
-	data = otp.check_code("volunteer_login", key, code)
-	if not _may_use_code_login(data.get("user")):
+	key, _vol = _volunteer_for(identifier or email)
+	data = otp.check_code("volunteer_login", key, code, consume=False)
+	vol = frappe.db.get_value("HR Volunteer", data.get("vol"), VOL_FIELDS, as_dict=True)
+	if not vol or not cint(vol.active):
 		frappe.throw(_("This is not an approved volunteer account."))
-	frappe.local.login_manager.login_as(data.user)
+	user = _volunteer_user(vol)
+	frappe.local.login_manager.login_as(user)
+	otp.consume("volunteer_login", key)
 	return {"success": True}
 
 
