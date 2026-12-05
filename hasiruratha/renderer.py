@@ -31,7 +31,7 @@ class HasirurathaRenderer(BaseRenderer):
 		go = need_member_url("/hasiruratha")
 		if go:     # visitors sign in; signed-in citizens are told why they cannot come in
 			return _redirect("/volunteer-login" if go.startswith("/volunteer-login") else go)
-		return _redirect("/desk/hasiruratha/hasiru_ratha")
+		return _redirect("/volunteer")
 
 
 def _redirect(location):

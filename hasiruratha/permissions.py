@@ -16,7 +16,7 @@ from hasiruratha import api
 
 VOLUNTEER_WORKSPACE = "hasiru_ratha"
 ADMIN_WORKSPACE = "hasiru_ratha_admin"
-VOLUNTEER_HOME = "/desk/hasiruratha/" + VOLUNTEER_WORKSPACE
+VOLUNTEER_HOME = "/volunteer"                 # volunteers live on the website, not in the Desk
 ADMIN_HOME = "/desk/hasiruratha/" + ADMIN_WORKSPACE
 # fields of their own trees a volunteer may change (GPS only while it is still pending)
 TREE_FIELDS_FOR_VOLUNTEERS = {"species", "condition", "tree_guard", "support_pole", "notes", "photo_url",

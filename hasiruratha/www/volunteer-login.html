@@ -64,7 +64,7 @@
 			const r = await HR.call("hasiruratha.volunteer_auth.login",
 				{ mobile: raw.includes("@") ? raw : raw.replace(/\D/g, ""), password: pwd }, true);
 			if (!r || !r.success) throw new Error((r && r.error) || "Could not sign in. Please try again.");
-			location.replace(NEXT || (r.is_admin ? DESK_HOME : "/desk/hasiruratha/hasiru_ratha"));
+			location.replace(NEXT || (r.is_admin ? DESK_HOME : "/volunteer"));
 		} catch (err) { HR.msg(m, err.message); b.disabled = false; b.removeAttribute("aria-busy"); }
 	};
 	HR.$("#toggle-code").onclick = (e) => {
@@ -80,7 +80,7 @@
 		try {
 			const r = await HR.call("hasiruratha.volunteer_auth.login_code_start", { identifier: HR.$("#ce").value.trim() }, true);
 			HR.$("#code-step").classList.remove("hr-hidden");
-			HR.msg(m, "If you are an approved volunteer, a 6-digit code is on its way to your registered email. It is valid for 10 minutes. Check spam too.");
+			HR.msg(m, "We sent a 6-digit code to " + r.sent_to + ". It is valid for 10 minutes. Check spam too.");
 			HR.$("#ck").focus();
 		} catch (err) { HR.msg(m, err.message); }
 		this.disabled = false;
@@ -90,7 +90,7 @@
 		this.disabled = true;
 		try {
 			await HR.call("hasiruratha.volunteer_auth.login_code_verify", { identifier: HR.$("#ce").value.trim(), code: HR.$("#ck").value.trim() }, true);
-			location.replace(NEXT || "/desk/hasiruratha/hasiru_ratha");
+			location.replace(NEXT || "/volunteer");
 		} catch (err) { HR.msg(m, err.message); this.disabled = false; }
 	};
 })();

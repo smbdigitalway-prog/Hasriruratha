@@ -10,7 +10,7 @@
 	<a href="/volunteer-signup">Become a volunteer</a>
 	{%- else -%}
 	{%- if is_admin %}<a href="/desk/hasiruratha/hasiru_ratha_admin">Admin workspace</a>{% endif -%}
-	{%- if is_vol %}<a href="/trees">My volunteer trees</a><a href="/my-tasks">My tasks</a><a href="/impact">Impact and volunteers</a><a href="/desk/hasiruratha/hasiru_ratha">Volunteer desk</a>{% endif -%}
+	{%- if is_vol %}<a href="/volunteer">My volunteer page</a><a href="/trees">My volunteer trees</a><a href="/my-tasks">My tasks</a><a href="/impact">Impact and volunteers</a>{% endif -%}
 	<a href="/my-trees">My trees</a><a href="/my-requests">My requests</a>
 	<a href="#" data-hr-signout>Sign out</a>
 	{%- endif -%}
@@ -22,7 +22,7 @@
 	var m = document.cookie.match(/(?:^|; )user_id=([^;]*)/), u = m ? decodeURIComponent(m[1]) : "Guest";
 	if (u !== "Guest") return;
 	var p = location.pathname;
-	if (/^\/(citizen-login|volunteer-login|volunteer-signup|volunteer-reset|sign-in-needed|login|update-password|desk|app|api|assets|files|private|me|privacy|terms)(\/|$)/.test(p)) return;
+	if (/^\/(citizen-login|volunteer-login|volunteer-signup|volunteer-reset|sign-in-needed|login|update-password|volunteer|desk|app|api|assets|files|private|me|privacy|terms)(\/|$)/.test(p)) return;
 	document.documentElement.style.visibility = "hidden";
 	location.replace("/citizen-login?next=" + encodeURIComponent(p + location.search + location.hash));
 })();

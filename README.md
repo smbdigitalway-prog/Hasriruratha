@@ -13,8 +13,8 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | | Citizen | Volunteer | Admin |
 |---|---|---|---|
 | **Who** | Anyone who plants or reports a tree | Approved helpers who care for trees | Hasiru Ratha core team |
-| **Works in** | Website pages (no Desk) | Website pages + a limited Desk | Frappe Desk |
-| **Role** | `HR Citizen` | `HR Volunteer` | `HR Admin` (or System Manager) |
+| **Works in** | Website pages (no Desk) | Website pages (no Desk) | Frappe Desk |
+| **Role** | `HR Citizen` (website only) | `HR Volunteer` (website only, no Desk) | `HR Admin` (or System Manager) |
 | **Sign in** | `/citizen-login`: your **name** and a **mobile number or email**. No code. Visitors sign in first, then see the site | `/volunteer-login`: type your **mobile number or email**, get a **6-digit code** at the email you joined with. First time: `/volunteer-signup` (email code, volunteer ID is given, an admin approves). A password is optional | Normal Frappe login. Admins can never sign in through the citizen or volunteer pages |
 | **Can do** | Plant a tree, report a tree, raise a request, follow its status, browse the public map, subscribe to events | See and care for their own trees, log care, accept and finish tasks, write Green Diary entries | Review everything, assign volunteers, plan visits, merge or delete duplicates, see dashboards |
 
@@ -38,11 +38,12 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 ### Volunteer pages
 | Page | What it is |
 |---|---|
+| `/volunteer` | **The volunteer's own page on the website**: volunteer ID and zone, upcoming tasks, upcoming visits that need volunteers, my trees, my care log, hours given, and how many volunteers are active. Volunteers land here after signing in. They have **no access to the Desk** |
 | `/volunteer-signup`, `/volunteer-login`, `/volunteer-reset` | Join (name, mobile, email, address, road, area, pin code, zone, what to help with, free on weekdays / Saturdays / Sundays, email code, password), sign in, set or reset the password. The volunteer gets a **volunteer ID** when they join; an admin approves. The old `/become-a-volunteer` form is retired and redirects here |
 | `/trees` | The map, plus the volunteer's own trees (*My volunteer trees* in the menu and on the *See my trees* button after sign-up). Trees assigned to the volunteer; log watering and other care, add GPS |
 | `/my-tasks` | Tasks the admin assigned: accept, on the way, done (photo needed), declined |
 | `/green-diary-new`, `/gps-tagging`, `/impact` | Add a diary entry, tag GPS on imported trees, see the impact numbers, including how many volunteers are active |
-| Desk, workspace "Hasiru Ratha" | Read access to everything, edit only their own trees |
+| Desk | Not available to volunteers. Everything they need is on the website pages above |
 
 ### Admin (Desk)
 | Where | What it is |

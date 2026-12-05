@@ -102,8 +102,8 @@ def signup_start(full_name=None, mobile=None, email=None, address=None, road=Non
 		frappe.throw(_("Please choose your zone"))
 
 	vol = api._find_volunteer(mobile10)
-	if vol and cint(vol.active) and vol.user:
-		frappe.throw(_("This mobile number is already registered as a volunteer. Please sign in."))
+	if vol and cint(vol.active):
+		frappe.throw(_("This mobile number already belongs to volunteer {0}. Please use Volunteer sign in: we email you a code.").format(vol.name))
 	if me == "Guest":
 		user = frappe.db.get_value("User", {"email": email}, "name")
 		if user:
@@ -111,8 +111,11 @@ def signup_start(full_name=None, mobile=None, email=None, address=None, road=Non
 				frappe.throw(_("This email cannot be used here. Please use a different email."))
 			if api._last10(frappe.db.get_value("User", user, "mobile_no")) != mobile10:
 				frappe.throw(_("This email is linked to a different mobile number."))
-		elif [u for u in _users_with_mobile(mobile10) if u != email]:
-			frappe.throw(_("This mobile number is linked to a different email."))
+		else:
+			other = [u for u in _users_with_mobile(mobile10) if u != email]
+			if other:
+				frappe.throw(_("This mobile number is already registered with {0}. Use that email, or sign in.").format(
+					citizen_auth._mask(frappe.db.get_value("User", other[0], "email") or other[0])))
 	elif api._last10(frappe.db.get_value("User", me, "mobile_no")) != mobile10 or email != me:
 		frappe.throw(_("Please use the mobile number and email you signed in with."))
 
@@ -263,12 +266,13 @@ def _volunteer_user(vol):
 def login_code_start(identifier=None, email=None):
 	"""Volunteer sign-in: type your mobile number or email, get a 6-digit code at the email on your volunteer record."""
 	key, vol = _volunteer_for(identifier or email)
-	if vol and cint(vol.active):
-		to = _volunteer_email(vol)
-		if validate_email_address(to):
-			otp.send_code("volunteer_login", key, to, {"vol": vol.name}, subject=_("Your Hasiru Ratha sign-in code"))
-	# the same answer for everyone, so nobody can find out who is a volunteer
-	return {"success": True}
+	if not vol or not cint(vol.active):
+		frappe.throw(_("We could not find an active volunteer with that mobile number or email. New here? Use Become a volunteer."))
+	to = _volunteer_email(vol)
+	if not validate_email_address(to):
+		frappe.throw(_("Your volunteer record has no email address yet. Please ask the Hasiru Ratha admin to add it."))
+	otp.send_code("volunteer_login", key, to, {"vol": vol.name}, subject=_("Your Hasiru Ratha sign-in code"))
+	return {"success": True, "sent_to": citizen_auth._mask(to)}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])

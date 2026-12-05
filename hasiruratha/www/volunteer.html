@@ -1,0 +1,67 @@
+{% extends "templates/web.html" %}
+{% block title %}My volunteering · Hasiru Ratha{% endblock %}
+{% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
+{% block page_content %}
+<style>
+.vh{max-width:980px;margin:24px auto 56px;padding:0 16px}
+.vh h1{font-size:26px;margin:0 0 4px}.vh h2{font-size:18px;margin:30px 0 10px}
+.vh .sub{color:#5b6660;margin:0 0 18px}
+.vh .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.vh .stat{border:1px solid #d8ddd8;border-radius:10px;padding:14px;background:#fff}
+.vh .stat b{display:block;font-size:28px;color:#1f3d36}.vh .stat span{font-size:13px;color:#5b6660}
+.vh .links{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}
+.vh .links a{display:inline-block;padding:10px 16px;border-radius:4px;background:#1f3d36;color:#fff!important;text-decoration:none!important;font-weight:600;font-size:14px}
+.vh .links a.out{background:#fff;color:#1f3d36!important;border:1px solid #1f3d36}
+.vh .row{border:1px solid #d8ddd8;border-radius:10px;padding:12px 14px;margin:8px 0;background:#fff;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vh .row small{color:#5b6660;display:block}
+.vh .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;background:#eef2ee;white-space:nowrap}
+.vh .none{color:#5b6660;padding:8px 0}
+</style>
+<div class="vh">
+{% if not vol %}
+	<h1>{{ _("My volunteering") }}</h1>
+	<p class="sub">{% if is_admin %}{{ _("You are signed in as an admin, so there is no volunteer record to show here. Admins work in the Desk.") }}{% else %}{{ _("We could not find a volunteer record for this account.") }}{% endif %}</p>
+	<div class="links"><a href="/hasiru-ratha">{{ _("Home") }}</a>{% if is_admin %}<a class="out" href="/desk/hasiruratha/hasiru_ratha_admin">{{ _("Admin workspace") }}</a>{% endif %}</div>
+{% else %}
+	<h1>{{ _("Welcome, {0}").format(vol.volunteer_name|e) }}</h1>
+	<p class="sub">{{ _("Volunteer ID") }} <b>{{ vol.name|e }}</b>{% if zone %} · {{ zone|e }}{% endif %}{% if vol.area %} · {{ vol.area|e }}{% endif %}{% if joined %} · {{ _("joined") }} {{ joined }}{% endif %}{% if vol.availability %} · {{ _("free") }}: {{ vol.availability|e }}{% endif %}{% if not vol.active %} · <b>{{ _("waiting for approval") }}</b>{% endif %}</p>
+
+	<div class="stats">
+		<div class="stat"><b>{{ trees_n }}</b><span>{{ _("My trees") }}</span></div>
+		<div class="stat"><b>{{ care_n }}</b><span>{{ _("Care visits I logged") }}</span></div>
+		<div class="stat"><b>{{ hours }}</b><span>{{ _("Hours I gave") }}</span></div>
+		<div class="stat"><b>{{ tasks|length }}</b><span>{{ _("Upcoming tasks") }}</span></div>
+		<div class="stat"><b>{{ tasks_done }}</b><span>{{ _("Tasks finished") }}</span></div>
+		<div class="stat"><b>{{ volunteers_total }}</b><span>{{ _("Active volunteers") }}{% if volunteers_zone %} · {{ volunteers_zone }} {{ _("in my zone") }}{% endif %}</span></div>
+	</div>
+
+	<div class="links">
+		<a href="/my-tasks">{{ _("My tasks") }}</a><a href="/trees">{{ _("My trees and care log") }}</a>
+		<a class="out" href="/gps-tagging">{{ _("GPS tagging") }}</a><a class="out" href="/green-diary-new">{{ _("Add to the Green Diary") }}</a>
+		<a class="out" href="/impact">{{ _("Impact") }}</a>
+	</div>
+
+	<h2>{{ _("My upcoming tasks") }}</h2>
+	{% for t in tasks %}
+	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><span class="tag">{{ t.status|e }}</span></div>
+	{% else %}<div class="none">{{ _("No tasks right now. When the admin assigns you one, it appears here.") }}</div>{% endfor %}
+	{% if tasks %}<div class="links"><a class="out" href="/my-tasks">{{ _("Accept, update or finish tasks") }}</a></div>{% endif %}
+
+	<h2>{{ _("Upcoming visits that need volunteers") }}</h2>
+	{% for v in visits %}
+	<div class="row"><div><b>{{ (v.service_type or _("Visit"))|e }}</b><small>{{ v.when }}{% if v.area %} · {{ v.area|e }}{% endif %}</small></div><span class="tag">{{ v.volunteers_needed }} {{ _("needed") }}</span></div>
+	{% else %}<div class="none">{{ _("No planned visits yet.") }}</div>{% endfor %}
+
+	<h2>{{ _("My trees") }}</h2>
+	{% for t in trees %}
+	<div class="row"><div><b>{{ t.name|e }}</b> {% if t.species %}· {{ t.species|e }}{% endif %}<small>{% if t.site_id %}{{ t.site_id|e }}{% endif %}{% if t.watered %} · {{ _("last watered") }} {{ t.watered }}{% endif %}</small></div><span class="tag">{{ (t.condition or t.status or "")|e }}</span></div>
+	{% else %}<div class="none">{{ _("No trees are assigned to you yet. Open the map to adopt one near you.") }}</div>{% endfor %}
+	{% if trees_n > trees|length %}<div class="none">{{ _("and {0} more on the map").format(trees_n - trees|length) }}</div>{% endif %}
+
+	<h2>{{ _("My recent care log") }}</h2>
+	{% for c in care %}
+	<div class="row"><div><b>{{ c.activity|e }}</b><small>{{ c.day }}{% if c.tree %} · {{ c.tree|e }}{% endif %}</small></div>{% if c.hours %}<span class="tag">{{ c.hours }} h</span>{% endif %}</div>
+	{% else %}<div class="none">{{ _("Nothing logged yet. Log your first watering from the map.") }}</div>{% endfor %}
+{% endif %}
+</div>
+{% endblock %}
