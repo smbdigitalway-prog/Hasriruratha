@@ -26,6 +26,10 @@ doc_events = {
 	"User": {"validate": "hasiruratha.permissions.set_volunteer_home"},
 	"HR Tree Report": {"on_update": "hasiruratha.citizen_forms.sync_report_status"},
 	"HR Application": {"on_update": "hasiruratha.citizen_forms.sync_application_status"},
+	# the numbers on the home page follow the records at once
+	"HR Tree": {"after_insert": "hasiruratha.website.bust_numbers", "on_update": "hasiruratha.website.bust_numbers", "on_trash": "hasiruratha.website.bust_numbers"},
+	"HR Care Log": {"after_insert": "hasiruratha.website.bust_numbers", "on_trash": "hasiruratha.website.bust_numbers"},
+	"HR Volunteer": {"after_insert": "hasiruratha.website.bust_numbers", "on_update": "hasiruratha.website.bust_numbers", "on_trash": "hasiruratha.website.bust_numbers"},
 }
 
 # Website (design handoff v1): the HR … Web Templates share one stylesheet and a few data helpers
@@ -35,6 +39,7 @@ web_include_css = ["/assets/hasiruratha/css/hr_website.css"]
 app_include_js = ["/assets/hasiruratha/js/hr_desk.js"]
 jinja = {"methods": [
 	"hasiruratha.website.hr_impact",
+	"hasiruratha.website.hr_gate",
 	"hasiruratha.website.hr_diary",
 	"hasiruratha.website.hr_blog_posts",
 	"hasiruratha.website.hr_links",

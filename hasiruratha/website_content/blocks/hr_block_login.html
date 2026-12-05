@@ -13,8 +13,8 @@
 <div class="hrb-wrap">
   <div><h3 id="hr-login-title">{{ values.title | e }}</h3><p id="hr-login-text">{{ values.text | e }}</p></div>
   <div class="hrb-lb" id="hr-login-btns">
-    <a class="hrb-btn" href="{{ values.login_link or '/login' }}">{{ values.login_label or 'Log in' | e }}</a>
-    <a class="hrb-btn out" href="{{ values.signup_link or '/login#signup' }}">{{ values.signup_label or 'Create account' | e }}</a>
+    <a class="hrb-btn" href="{{ values.login_link or '/citizen-login' }}">{{ values.login_label or 'Log in' | e }}</a>
+    <a class="hrb-btn out" href="/volunteer-login">Volunteer log in</a>
   </div>
 </div>
 <script>
@@ -24,10 +24,24 @@
   if(!u||u==='Guest')return;
   var t=document.getElementById('hr-login-title'),x=document.getElementById('hr-login-text'),b=document.getElementById('hr-login-btns');
   if(!t)return;
+  var out='<a class="hrb-btn out" href="#" id="hr-logout">Log out</a>';
+  function logout(e){e.preventDefault();
+    fetch('/api/method/hasiruratha.citizen_auth.sign_out',{method:'POST',credentials:'same-origin',headers:{'X-Frappe-CSRF-Token':(window.frappe&&frappe.csrf_token)||window.csrf_token||''}})
+      .catch(function(){}).then(function(){location.href='/citizen-login';});}
+  function bind(){var l=document.getElementById('hr-logout');if(l)l.addEventListener('click',logout);}
+  if(u==='Administrator'){
+    t.textContent='You are signed in as the site admin';
+    x.textContent='Visitors do not see this. To see the visitor view, open the site in a private (incognito) window.';
+    b.innerHTML='<a class="hrb-btn" href="/desk">Open Desk</a>'+out; bind(); return;
+  }
   t.textContent='Welcome, '+nm;
-  x.textContent='You are logged in. Track the status of your reports and plantings, or plant, report or volunteer above.';
-  b.innerHTML='<a class="hrb-btn" href="/my-reports">My reports</a><a class="hrb-btn" href="/my-trees">My trees</a><a class="hrb-btn out" href="/me">My account</a><a class="hrb-btn out" href="#" id="hr-logout">Log out</a>';
-  document.getElementById('hr-logout').addEventListener('click',function(e){e.preventDefault();fetch('/api/method/logout',{credentials:'same-origin'}).then(function(){location.reload();});});
+  x.textContent='You are signed in. Plant, report or volunteer above and we keep your submissions together.';
+  b.innerHTML='<a class="hrb-btn" href="/my-trees">My trees</a><a class="hrb-btn out" href="/my-reports">My reports</a>'+out; bind();
+  fetch('/api/method/hasiruratha.citizen_auth.me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
+    var m=j&&j.message; if(!m||!m.is_volunteer)return;
+    x.textContent='Welcome back, volunteer. Look after your trees, check your tasks and see the impact.';
+    b.innerHTML='<a class="hrb-btn" href="/trees">My volunteer trees</a><a class="hrb-btn out" href="/my-tasks">My tasks</a><a class="hrb-btn out" href="/impact">Impact</a>'+out; bind();
+  }).catch(function(){});
 })();
 </script>
 </div>

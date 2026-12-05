@@ -50,6 +50,23 @@ def hr_account():
 	return frappe._dict(signed_in=True, is_admin=admin, is_volunteer=admin or "HR Volunteer" in roles)
 
 
+def hr_gate():
+	"""True when visitors must sign in (name + mobile or email) before they see the site."""
+	return not cint(frappe.get_cached_doc("Hasiruratha Settings").get("open_site_without_login"))
+
+
+def bust_numbers(doc=None, method=None):
+	"""A tree, site, care log or volunteer was added or changed: the home page numbers refresh at once."""
+	_cache().delete_value("hr_website_impact")
+
+
+@frappe.whitelist(allow_guest=True)
+def live_numbers():
+	"""The four home page numbers, for the page to refresh itself while it is open."""
+	n = hr_impact()
+	return {k: n[k] for k in ("trees", "cared", "waterings", "volunteers")}
+
+
 def hr_impact():
 	key = "hr_website_impact"
 	hit = _cache().get_value(key)

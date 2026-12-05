@@ -55,8 +55,14 @@ def _deliver(email, code, subject=None):
 	)
 
 
-def check_code(purpose, ident, code):
-	"""Return the stored data if `code` is right, else raise. A right code can only be used once."""
+def consume(purpose, ident):
+	"""Throw the code away. Call it once the work the code was for has really succeeded."""
+	_cache().delete_value(_key(purpose, ident))
+
+
+def check_code(purpose, ident, code, consume=True):
+	"""Return the stored data if `code` is right, else raise. With consume=True (default) a right code can only be used once;
+	with consume=False the caller must call otp.consume() after its work succeeded, so a later error does not use up the code."""
 	key = _key(purpose, ident)
 	rec = _cache().get_value(key)
 	if not rec:
@@ -68,5 +74,6 @@ def check_code(purpose, ident, code):
 		rec["tries"] += 1
 		_cache().set_value(key, rec, expires_in_sec=TTL)
 		frappe.throw(_("That code is not correct."))
-	_cache().delete_value(key)
+	if consume:
+		_cache().delete_value(key)
 	return frappe._dict(rec["data"])

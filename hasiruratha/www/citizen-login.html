@@ -3,42 +3,26 @@
 {% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
 {% block page_content %}
 <div class="hr-page flex flex-col gap-5" style="margin-top:24px">
-		{% set card_title = _("Sign in to raise a request") %}
-		{% set card_sub = _("Use your mobile number and email. The first time on this phone we email you a 6-digit code.") %}
+		{% set card_title = _("Welcome to Hasiru Ratha") %}
+		{% set card_sub = _("Tell us your name and your mobile number or email. That is all. No code needed.") %}
 		{% include "templates/includes/hr_card_head.html" %}
 
 		<div id="step1" class="flex flex-col gap-4">
 			<div class="form-group flex flex-col items-start gap-1.5 mb-0">
-				<label class="text-base text-ink-gray-5 w-full mb-0" for="mob">{{ _("Mobile number") }}</label>
-				<input id="mob" type="tel" inputmode="numeric" maxlength="14" class="form-control" placeholder="10-digit mobile number" autocomplete="tel">
-			</div>
-			<div class="form-group flex flex-col items-start gap-1.5 mb-0">
-				<label class="text-base text-ink-gray-5 w-full mb-0" for="eml">{{ _("Email") }}</label>
-				<input id="eml" type="email" class="form-control" placeholder="jane@example.com" autocomplete="email">
-			</div>
-			<div id="namewrap" class="form-group flex flex-col items-start gap-1.5 mb-0 hr-hidden">
 				<label class="text-base text-ink-gray-5 w-full mb-0" for="nm">{{ _("Your name") }}</label>
-				<input id="nm" type="text" maxlength="60" class="form-control" autocomplete="name">
+				<input id="nm" type="text" maxlength="60" class="form-control" autocomplete="name" placeholder="{{ _('Your name') }}">
 			</div>
-			<div id="m1" class="es-alert hr-hidden"></div>
-			<button class="es-button w-full" data-variant="solid" id="send">{{ _("Email me a code") }}</button>
-		</div>
-
-		<div id="step2" class="flex flex-col gap-4 hr-hidden">
-			<p class="text-p-base text-ink-gray-6 mb-0" id="sentto"></p>
 			<div class="form-group flex flex-col items-start gap-1.5 mb-0">
-				<label class="text-base text-ink-gray-5 w-full mb-0" for="code">{{ _("Code from the email") }}</label>
-				<input id="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="form-control" placeholder="6-digit code">
+				<label class="text-base text-ink-gray-5 w-full mb-0" for="who">{{ _("Mobile number or email") }}</label>
+				<input id="who" type="text" class="form-control" placeholder="{{ _('10-digit mobile number, or email') }}" autocomplete="username">
 			</div>
 			<label class="hr-check text-base mb-0"><input type="checkbox" id="remember" checked> {{ _("Keep me signed in on this phone") }}</label>
-			<div id="m2" class="es-alert hr-hidden"></div>
-			<button class="es-button w-full" data-variant="solid" id="verify">{{ _("Sign in") }}</button>
-			<p class="text-base text-ink-gray-5 mb-0">{{ _("No email? Check spam, or") }} <a href="#" class="text-ink-gray-7" id="again">{{ _("send it again") }}</a>.</p>
+			<div id="m1" class="es-alert hr-hidden"></div>
+			<button class="es-button w-full" data-variant="solid" id="go">{{ _("Continue") }}</button>
 		</div>
 
 		<div class="flex flex-col gap-2 text-base text-ink-gray-5">
-			<a class="es-button w-full" href="/trees">🗺 {{ _("See the trees map") }}</a>
-			<p class="mb-0 text-center">{{ _("Volunteer?") }} <a class="text-ink-gray-7" href="/volunteer-login">{{ _("Sign in") }}</a> ·
+			<p class="mb-0 text-center">{{ _("Volunteer?") }} <a class="text-ink-gray-7" href="/volunteer-login">{{ _("Sign in with a code") }}</a> ·
 				<a class="text-ink-gray-7" href="/volunteer-signup">{{ _("Become a volunteer") }}</a></p>
 		</div>
 </div>
@@ -48,39 +32,25 @@
 {% include "templates/includes/hr_js.html" %}
 <script>
 (function () {
-	const next = (() => { const to = new URLSearchParams(location.search).get("redirect-to");
-		return to && to.startsWith("/") && !to.startsWith("//") ? to : "/request"; })();
+	const q = new URLSearchParams(location.search), to = q.get("next") || q.get("redirect-to") || "";
+	const next = to.startsWith("/") && !to.startsWith("//") ? to : "/hasiru-ratha";
 	const go = () => location.replace(next);
 	// A phone that chose "keep me signed in" comes straight back in.
 	HR.call("hasiruratha.citizen_auth.resume", {}, true).then(r => { if (r && r.success) go(); }).catch(() => {});
 
-	const send = async () => {
-		const b = HR.$("#send"), m = HR.$("#m1"); HR.msg(m, ""); b.disabled = true;
+	const submit = async () => {
+		const b = HR.$("#go"), m = HR.$("#m1"); HR.msg(m, ""); b.disabled = true;
+		if (!HR.$("#who").value.trim()) { HR.msg(m, "Please enter your mobile number or email."); b.disabled = false; return; }
 		try {
-			const r = await HR.call("hasiruratha.citizen_auth.start",
-				{ mobile: HR.$("#mob").value, email: HR.$("#eml").value, full_name: HR.$("#nm").value }, true);
-			if (r.need_name) {
-				HR.$("#namewrap").classList.remove("hr-hidden"); HR.$("#nm").focus();
-				HR.msg(m, "Welcome! Please add your name, then tap the button again.", "ok");
-			} else {
-				HR.$("#step1").classList.add("hr-hidden"); HR.$("#step2").classList.remove("hr-hidden");
-				HR.$("#sentto").textContent = "We sent a code to " + r.sent_to + ". It is valid for 10 minutes.";
-				HR.$("#code").focus();
-			}
+			const r = await HR.call("hasiruratha.citizen_auth.quick_login",
+				{ identifier: HR.$("#who").value, full_name: HR.$("#nm").value, remember: HR.$("#remember").checked ? 1 : 0 }, true);
+			if (r.need_name) { HR.msg(m, "Welcome! Please add your name, then tap Continue."); HR.$("#nm").focus(); }
+			else go();
 		} catch (e) { HR.msg(m, e.message); }
 		b.disabled = false;
 	};
-	HR.$("#send").onclick = send;
-	HR.$("#again").onclick = (e) => { e.preventDefault(); HR.$("#step2").classList.add("hr-hidden"); HR.$("#step1").classList.remove("hr-hidden"); send(); };
-	HR.$("#verify").onclick = async function () {
-		const m = HR.$("#m2"); HR.msg(m, ""); this.disabled = true;
-		try {
-			await HR.call("hasiruratha.citizen_auth.verify",
-				{ email: HR.$("#eml").value, code: HR.$("#code").value, remember: HR.$("#remember").checked ? 1 : 0 }, true);
-			go();
-		} catch (e) { HR.msg(m, e.message); this.disabled = false; }
-	};
-	HR.$("#code").addEventListener("keydown", e => { if (e.key === "Enter") HR.$("#verify").click(); });
+	HR.$("#go").onclick = submit;
+	HR.$("#who").addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
 })();
 </script>
 {% endblock %}

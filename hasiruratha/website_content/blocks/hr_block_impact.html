@@ -6,9 +6,29 @@
 .hrb-stat{border-left:2px solid var(--gold);padding-left:18px}
 .hrb-stat strong{display:block;font:700 38px Georgia,serif;color:var(--g)}
 .hrb-stat span{font-size:14px;color:var(--mu)}
+.hrb-note{margin:22px 0 0;font-size:13px;color:var(--mu)}
 @media(max-width:760px){.hrb-impact{padding:42px 0}.hrb-impact .hrb-wrap{padding:0 20px}.hrb-stats{grid-template-columns:1fr 1fr;gap:22px}}
 </style>
+{%- set n = hr_impact() -%}
 <div class="hrb-wrap"><div class="hrb-stats">
-{% for s in values.stats or [] %}<div class="hrb-stat"><strong>{{ s.number | e }}</strong><span>{{ s.label | e }}</span></div>{% endfor %}
-</div></div>
+<div class="hrb-stat"><strong data-live="trees">{{ "{:,}".format(n.trees) }}</strong><span>Trees on our map</span></div>
+<div class="hrb-stat"><strong data-live="cared">{{ "{:,}".format(n.cared) }}</strong><span>Trees cared for in the last 12 months</span></div>
+<div class="hrb-stat"><strong data-live="waterings">{{ "{:,}".format(n.waterings) }}</strong><span>Waterings logged this year</span></div>
+<div class="hrb-stat"><strong data-live="volunteers">{{ "{:,}".format(n.volunteers) }}</strong><span>Active volunteers &middot; since {{ n.since }}</span></div>
+</div>
+<p class="hrb-note">Live counts from the Hasiru Ratha tree records. They update as new trees and sites are added.</p></div>
+<script>
+(function () {
+	var els = document.querySelectorAll("#hr-impact [data-live]");
+	function fmt(n) { try { return Number(n).toLocaleString("en-IN"); } catch (e) { return String(n); } }
+	function refresh() {
+		fetch("/api/method/hasiruratha.website.live_numbers", { credentials: "same-origin" })
+			.then(function (r) { return r.json(); })
+			.then(function (j) { var d = j && j.message; if (!d) return; els.forEach(function (e) { var v = d[e.getAttribute("data-live")]; if (v != null) e.textContent = fmt(v); }); })
+			.catch(function () {});
+	}
+	setInterval(function () { if (!document.hidden) refresh(); }, 30000);
+	document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
+})();
+</script>
 </section>

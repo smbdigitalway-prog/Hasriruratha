@@ -31,7 +31,7 @@ PLACEHOLDER_EMAIL = re.compile(r"@volunteer\.hasiruratha\.local$")
 # ───────────────────────────── helpers ─────────────────────────────
 def _users_with_mobile(mobile10):
 	out = []
-	for u in frappe.get_all("User", {"mobile_no": ["like", "%" + mobile10], "enabled": 1}, ["name", "mobile_no"]):
+	for u in frappe.get_all("User", {"mobile_no": ["like", "%" + mobile10]}, ["name", "mobile_no"]):
 		if api._last10(u.mobile_no) == mobile10:
 			out.append(u.name)
 	return out
@@ -111,8 +111,8 @@ def signup_start(full_name=None, mobile=None, email=None, address=None, road=Non
 @rate_limit(limit=20, seconds=3600)
 def signup_verify(email=None, code=None, password=None):
 	email = (email or "").strip().lower()
-	pwd = _check_password(password)
-	p = otp.check_code("volunteer_signup", email, code)
+	pwd = _check_password(password) if (password or "").strip() else None     # a password is optional: volunteers sign in with a code
+	p = otp.check_code("volunteer_signup", email, code, consume=False)        # kept until the sign-up has worked, so a retry never says "expired"
 	if p.zone == "__new__":
 		# the email is confirmed now, so it is safe to add the zone the volunteer named (zones.py)
 		p.zone = zones.create_zone(p.get("new_zone"), "a volunteer sign-up") or "Z-OUT-001"
@@ -120,13 +120,16 @@ def signup_verify(email=None, code=None, password=None):
 	if user and api.PRIVILEGED & set(frappe.get_roles(user)):
 		frappe.throw(_("This email cannot be used here."))
 	if not user:
+		if [u for u in _users_with_mobile(p.mobile) if u != email]:
+			frappe.throw(_("This mobile number is already registered with another email. Please use that email, or sign in."))
 		frappe.get_doc({
 			"doctype": "User", "email": email, "first_name": p.full_name, "mobile_no": p.mobile, "enabled": 1,
 			"user_type": "Website User", "send_welcome_email": 0, "new_password": secrets.token_urlsafe(24),
 			"roles": [{"role": citizen_auth.CITIZEN_ROLE}],
 		}).insert(ignore_permissions=True)
 		user = email
-	update_password(user, pwd)
+	if pwd:
+		update_password(user, pwd)
 	vol = api._find_volunteer(p.mobile)
 	if vol and not vol.user:
 		# volunteer added by an admin / imported: link this account to it
@@ -142,6 +145,7 @@ def signup_verify(email=None, code=None, password=None):
 		                                               "consent_given": 1})
 	if frappe.session.user == "Guest":
 		frappe.local.login_manager.login_as(user)
+	otp.consume("volunteer_signup", email)
 	return {"success": True, "approved": bool(res.get("already")), "pending": not res.get("already"), "volunteer_id": vol_name}
 
 
@@ -199,26 +203,40 @@ def _may_use_code_login(user):
 	return bool(vol and cint(vol.active))
 
 
+def _code_identity(ident):
+	"""(key for the code, user) from a mobile number or an email."""
+	ident = (ident or "").strip()
+	if "@" in ident:
+		email = ident.lower()
+		if not validate_email_address(email):
+			frappe.throw(_("Enter a valid mobile number or email address."))
+		return email, frappe.db.get_value("User", {"email": email}, "name")
+	m = api._last10(ident)
+	if len(m) < 10:
+		frappe.throw(_("Enter a valid mobile number or email address."))
+	vol = api._find_volunteer(m)
+	return m, (vol.user if vol else None)
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=10, seconds=600)
-def login_code_start(email=None):
-	email = (email or "").strip().lower()
-	if not validate_email_address(email):
-		frappe.throw(_("Enter a valid email address."))
-	user = frappe.db.get_value("User", {"email": email, "enabled": 1}, "name")
+def login_code_start(identifier=None, email=None):
+	"""Volunteer sign-in: type your mobile number or email, get a 6-digit code at the email you registered with."""
+	key, user = _code_identity(identifier or email)
 	if _may_use_code_login(user):
-		otp.send_code("volunteer_login", email, email, {"user": user}, subject=_("Your Hasiru Ratha sign-in code"))
+		otp.send_code("volunteer_login", key, frappe.db.get_value("User", user, "email"), {"user": user},
+		              subject=_("Your Hasiru Ratha sign-in code"))
 	# the same answer for everyone, so nobody can find out who is a volunteer
-	return {"success": True, "sent_to": citizen_auth._mask(email)}
+	return {"success": True}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=20, seconds=600)
-def login_code_verify(email=None, code=None):
-	email = (email or "").strip().lower()
-	data = otp.check_code("volunteer_login", email, code)
+def login_code_verify(identifier=None, code=None, email=None):
+	key, _user = _code_identity(identifier or email)
+	data = otp.check_code("volunteer_login", key, code)
 	if not _may_use_code_login(data.get("user")):
-		frappe.throw(_("This email is not an approved volunteer account."))
+		frappe.throw(_("This is not an approved volunteer account."))
 	frappe.local.login_manager.login_as(data.user)
 	return {"success": True}
 

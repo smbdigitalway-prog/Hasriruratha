@@ -13,7 +13,7 @@
 | become-a-volunteer | HR Volunteer Request | full_name, mobile, email, verification_code, address, road, area, pincode, zone, tree_preference, reason (all mandatory except the last two) |
 
 ## 2. Citizen side (all Frappe website pages and Web Forms)
-* `/citizen-login` mobile + email (no OTP) -> `/citizen-home` dashboard (numbers, charts, zones, volunteer names only)
+* `/citizen-login` name + mobile number or email, no code -> `/citizen-home` dashboard (numbers, charts, zones, volunteer names only)
 * `/plant-a-tree/new`, `/report-a-tree/new`, `/become-a-volunteer/new`
 * `/my-status` thank-you, trees, reports with progress, volunteer application
 * Share `/citizen-login` as the link or QR code. To make the site root open it: Website Settings > Home Page = `citizen-login`.

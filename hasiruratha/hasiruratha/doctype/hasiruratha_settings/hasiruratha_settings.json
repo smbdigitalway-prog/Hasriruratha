@@ -11,6 +11,7 @@
   "section_login",
   "allow_phone_login",
   "allow_self_registration",
+  "open_site_without_login",
   "default_group_id",
   "section_site",
   "about_title",
@@ -61,6 +62,13 @@
    "fieldtype": "Check",
    "label": "Allow new volunteers to register themselves",
    "default": "1"
+  },
+  {
+   "fieldname": "open_site_without_login",
+   "fieldtype": "Check",
+   "label": "Let visitors browse without signing in",
+   "default": "0",
+   "description": "Off (recommended): every visitor first signs in with name and mobile or email. On: the website is open to everyone and sign-in is only asked when needed."
   },
   {
    "fieldname": "default_group_id",

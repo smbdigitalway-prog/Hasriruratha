@@ -15,8 +15,14 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | **Who** | Anyone who plants or reports a tree | Approved helpers who care for trees | Hasiru Ratha core team |
 | **Works in** | Website pages (no Desk) | Website pages + a limited Desk | Frappe Desk |
 | **Role** | `HR Citizen` | `HR Volunteer` | `HR Admin` (or System Manager) |
-| **Sign in** | `/citizen-login`: mobile number + email, then a 6-digit code sent to the email. "Keep me signed in" is optional | `/volunteer-login`: mobile number + password, or an email code (approved volunteers only). First time: `/volunteer-signup` (email code, then an admin approves) | Normal Frappe login. Admins can never sign in through the citizen page |
+| **Sign in** | `/citizen-login`: your **name** and a **mobile number or email**. No code. Visitors sign in first, then see the site | `/volunteer-login`: type your **mobile number or email**, get a **6-digit code** at the email you joined with. First time: `/volunteer-signup` (email code, volunteer ID is given, an admin approves). A password is optional | Normal Frappe login. Admins can never sign in through the citizen or volunteer pages |
 | **Can do** | Plant a tree, report a tree, raise a request, follow its status, browse the public map, subscribe to events | See and care for their own trees, log care, accept and finish tasks, write Green Diary entries | Review everything, assign volunteers, plan visits, merge or delete duplicates, see dashboards |
+
+**Sign in first.** Every visitor lands on `/citizen-login`, types a name and a mobile number or email, and then sees the site. The one-time code is only for volunteers. To open the website to everyone again, tick *Let visitors browse without signing in* in **Hasiruratha Settings**.
+
+**Safety of the no-code sign-in:** it can only open a plain citizen account, never an admin and never a volunteer. Anyone typing someone else's number gets that person's citizen account, so the citizen pages never show phone numbers or emails.
+
+**Home page numbers are live.** *Trees on our map, Trees cared for in the last 12 months, Waterings logged this year, Active volunteers* come straight from the records. A new tree, care log or volunteer updates them at once, and a page that is already open refreshes them every 30 seconds.
 
 ### Citizen pages
 | Page | What it is |
@@ -33,9 +39,9 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | Page | What it is |
 |---|---|
 | `/volunteer-signup`, `/volunteer-login`, `/volunteer-reset` | Join (name, mobile, email, address, road, area, pin code, zone, what to help with, free on weekdays / Saturdays / Sundays, email code, password), sign in, set or reset the password. The volunteer gets a **volunteer ID** when they join; an admin approves. The old `/become-a-volunteer` form is retired and redirects here |
-| `/my-trees` | Reached from the *See my trees* button when sign-up finishes, and from the menu. Trees assigned to the volunteer; log watering and other care, add GPS |
+| `/trees` | The map, plus the volunteer's own trees (*My volunteer trees* in the menu and on the *See my trees* button after sign-up). Trees assigned to the volunteer; log watering and other care, add GPS |
 | `/my-tasks` | Tasks the admin assigned: accept, on the way, done (photo needed), declined |
-| `/green-diary-new`, `/gps-tagging`, `/impact` | Add a diary entry, tag GPS on imported trees, see the impact numbers |
+| `/green-diary-new`, `/gps-tagging`, `/impact` | Add a diary entry, tag GPS on imported trees, see the impact numbers, including how many volunteers are active |
 | Desk, workspace "Hasiru Ratha" | Read access to everything, edit only their own trees |
 
 ### Admin (Desk)

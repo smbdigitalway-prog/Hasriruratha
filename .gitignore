@@ -21,3 +21,8 @@ credentials.json
 *.backup
 *.before-*
 *.login-backup
+
+# Never commit zip snapshots or hand-made backups of templates
+*.zip
+*.backup_*
+*.final_backup

@@ -10,11 +10,24 @@
 	<a href="/volunteer-signup">Become a volunteer</a>
 	{%- else -%}
 	{%- if is_admin %}<a href="/desk/hasiruratha/hasiru_ratha_admin">Admin workspace</a>{% endif -%}
-	{%- if is_vol %}<a href="/my-trees">My trees</a><a href="/desk/hasiruratha/hasiru_ratha">Volunteer desk</a>{% endif -%}
-	<a href="/my-requests">My requests</a>
-	<a href="/?cmd=web_logout">Sign out</a>
+	{%- if is_vol %}<a href="/trees">My volunteer trees</a><a href="/my-tasks">My tasks</a><a href="/impact">Impact and volunteers</a><a href="/desk/hasiruratha/hasiru_ratha">Volunteer desk</a>{% endif -%}
+	<a href="/my-trees">My trees</a><a href="/my-requests">My requests</a>
+	<a href="#" data-hr-signout>Sign out</a>
 	{%- endif -%}
 {%- endmacro -%}
+{%- if hr_gate() -%}
+<script>
+/* Visitors sign in first (name + mobile or email). Switch off: Hasiruratha Settings > "Let visitors browse without signing in". */
+(function () {
+	var m = document.cookie.match(/(?:^|; )user_id=([^;]*)/), u = m ? decodeURIComponent(m[1]) : "Guest";
+	if (u !== "Guest") return;
+	var p = location.pathname;
+	if (/^\/(citizen-login|volunteer-login|volunteer-signup|volunteer-reset|sign-in-needed|login|update-password|desk|app|api|assets|files|private|me|privacy|terms)(\/|$)/.test(p)) return;
+	document.documentElement.style.visibility = "hidden";
+	location.replace("/citizen-login?next=" + encodeURIComponent(p + location.search + location.hash));
+})();
+</script>
+{%- endif -%}
 <header class="hrw hrw-header" role="banner">
 	<a class="hrw-brand" href="{{ H }}">
 		<img src="/assets/hasiruratha/images/site/logo.jpg" alt="Hasiru Ratha logo" width="60" height="60">
@@ -64,6 +77,14 @@
 		var u = a.getAttribute("href"), i = u.indexOf("#"), k = u.slice(i + 1);
 		if (!IDS[k] || norm(u.slice(0, i)) !== norm(location.pathname)) return;   /* on another page: let the link load the home page first */
 		if (go(k, true)) { ev.preventDefault(); var d = a.closest("details"); if (d) d.removeAttribute("open"); }
+	});
+	/* Sign out must also forget the "keep me signed in" phone, or the sign-in page would let the person straight back in. */
+	document.addEventListener("click", function (ev) {
+		var a = ev.target.closest ? ev.target.closest("[data-hr-signout]") : null;
+		if (!a) return;
+		ev.preventDefault();
+		fetch("/api/method/hasiruratha.citizen_auth.sign_out", { method: "POST", credentials: "same-origin", headers: { "X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || window.csrf_token || "" } })
+			.catch(function () {}).then(function () { location.href = "/citizen-login"; });
 	});
 	function start() { var k = location.hash.slice(1); if (IDS[k]) setTimeout(function () { go(k, false); }, 300); }
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

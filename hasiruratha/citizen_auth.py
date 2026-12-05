@@ -1,7 +1,8 @@
 # Copyright (c) 2026, Hasiru Ratha and contributors
 # For license information, please see license.txt
 """
-Citizen sign-in: mobile number + email, confirmed with a one-time code sent to the email.
+Citizen sign-in. quick_login(): name + mobile number OR email, no code (what the project asked for).
+The older start()/verify() pair (mobile + email + emailed code) is kept but no longer used by the site.
 
 1. start(mobile, email[, full_name])  -> emails a 6-digit code (asks for a name the first time)
 2. verify(email, code, remember=1)    -> signs in; creates the citizen account on first use
@@ -84,6 +85,63 @@ def verify(email=None, code=None, remember=1):
 		user = email
 	elif CITIZEN_ROLE not in frappe.get_roles(user):
 		frappe.get_doc("User", user).add_roles(CITIZEN_ROLE)
+	frappe.local.login_manager.login_as(user)
+	if cint(remember):
+		_remember_device(user)
+	return {"success": True}
+
+
+def _user_by(email, mobile10):
+	if email:
+		return frappe.db.get_value("User", {"email": email}, "name")
+	for u in frappe.get_all("User", {"mobile_no": ["like", "%" + mobile10]}, ["name", "mobile_no"]):
+		if api._last10(u.mobile_no) == mobile10:
+			return u.name
+	return None
+
+
+def _is_volunteer_identity(email, mobile10):
+	vol = api._find_volunteer(mobile10) if mobile10 else None
+	if vol and cint(vol.active):
+		return True
+	return bool(email and frappe.db.get_value("HR Volunteer", {"email": email, "active": 1}, "name"))
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=30, seconds=600)
+def quick_login(identifier=None, full_name=None, remember=1):
+	"""Citizen sign-in as the project asked: your name and a mobile number OR an email. No code.
+
+	Safe because it can only ever open a plain citizen account: never an admin, never a volunteer (they use a code)."""
+	ident, name = (identifier or "").strip(), (full_name or "").strip()[:60]
+	email = mobile10 = ""
+	if "@" in ident:
+		email = ident.lower()
+		if not validate_email_address(email):
+			frappe.throw(_("Please enter a valid email"))
+	else:
+		mobile10 = api._last10(ident)
+		if len(mobile10) < 10:
+			frappe.throw(_("Please enter a 10-digit mobile number, or an email"))
+	if _is_volunteer_identity(email, mobile10):
+		frappe.throw(_("Volunteers sign in with a code. Please use Volunteer sign in."))
+	user = _user_by(email, mobile10)
+	if user:
+		roles = set(frappe.get_roles(user))
+		if api.PRIVILEGED & roles or api.VOLUNTEER_ROLE in roles or not (ALLOWED_ROLES & roles):
+			frappe.throw(_("This number or email cannot be used here. Please use a different one."))
+		if not cint(frappe.db.get_value("User", user, "enabled")):
+			frappe.throw(_("This account is disabled. Please contact Hasiru Ratha."))
+	else:
+		if not name:
+			return {"success": True, "need_name": True}
+		login_email = email or "%s@citizens.hasiruratha.invalid" % mobile10      # phone-only citizens: a placeholder that never gets mail
+		frappe.get_doc({
+			"doctype": "User", "email": login_email, "first_name": name, "mobile_no": mobile10 or None,
+			"enabled": 1, "user_type": "Website User", "send_welcome_email": 0,
+			"new_password": secrets.token_urlsafe(24), "roles": [{"role": CITIZEN_ROLE}],
+		}).insert(ignore_permissions=True)
+		user = login_email
 	frappe.local.login_manager.login_as(user)
 	if cint(remember):
 		_remember_device(user)
