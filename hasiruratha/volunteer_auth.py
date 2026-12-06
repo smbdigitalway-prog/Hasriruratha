@@ -109,8 +109,14 @@ def signup_start(full_name=None, mobile=None, email=None, address=None, road=Non
 		if user:
 			if api.PRIVILEGED & set(frappe.get_roles(user)):
 				frappe.throw(_("This email cannot be used here. Please use a different email."))
-			if api._last10(frappe.db.get_value("User", user, "mobile_no")) != mobile10:
-				frappe.throw(_("This email is linked to a different mobile number."))
+			mine = frappe.db.get_value("HR Volunteer", {"user": user}, ["name", "active"], as_dict=True)
+			if mine and cint(mine.active):
+				frappe.throw(_("This email already belongs to volunteer {0}. Please use Volunteer sign in: we email you a code.").format(mine.name))
+			if mine:
+				frappe.throw(_("Your application ({0}) is already with us and waiting for approval.").format(mine.name))
+			# the email code proves the email is theirs, so a new mobile number is fine as long as nobody else holds it
+			if [u for u in _users_with_mobile(mobile10) if u != user]:
+				frappe.throw(_("This mobile number is already registered with another email. Please use that email, or sign in."))
 		else:
 			other = [u for u in _users_with_mobile(mobile10) if u != email]
 			if other:
@@ -145,6 +151,12 @@ def signup_verify(email=None, code=None, password=None):
 			"roles": [{"role": citizen_auth.CITIZEN_ROLE}],
 		}).insert(ignore_permissions=True)
 		user = email
+	elif api._last10(frappe.db.get_value("User", user, "mobile_no")) != api._last10(p.mobile):
+		# an existing citizen account joins as a volunteer with a new mobile number: keep the account, update the number
+		if [u for u in _users_with_mobile(p.mobile) if u != user]:
+			frappe.throw(_("This mobile number is already registered with another email. Please use that email, or sign in."))
+		_release_placeholder_mobile(p.mobile)
+		frappe.db.set_value("User", user, "mobile_no", p.mobile)
 	if pwd:
 		update_password(user, pwd)
 	vol = api._find_volunteer(p.mobile)

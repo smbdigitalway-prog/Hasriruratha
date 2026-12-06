@@ -31,7 +31,7 @@ def get_context(context):
 
 	tasks = frappe.get_all("HR Volunteer Task", filters={"volunteer_id": vid, "status": ["not in", list(FINISHED)]},
 	                       fields=["name", "title", "task_type", "status", "scheduled_date", "scheduled_time", "area", "road"],
-	                       order_by="scheduled_date is null, scheduled_date asc, creation asc", limit_page_length=10)
+	                       order_by="scheduled_date asc, creation asc", limit_page_length=10)
 	for t in tasks:
 		t.when = " ".join(x for x in (_d(t.scheduled_date), t.scheduled_time or "") if x)
 		t.where = ", ".join(x for x in (t.road, t.area) if x)
@@ -48,7 +48,7 @@ def get_context(context):
 
 	cl = {"volunteer": vid}
 	context.care_n = frappe.db.count("HR Care Log", cl)
-	context.hours = round(flt((frappe.get_all("HR Care Log", filters=cl, fields=["sum(hours) as h"])[0] or {}).get("h")), 1)
+	context.hours = round(flt(frappe.db.sql("select sum(hours) from `tabHR Care Log` where volunteer = %s", vid)[0][0]), 1)
 	care = frappe.get_all("HR Care Log", filters=cl, fields=["log_date", "activity", "tree", "hours"],
 	                      order_by="log_date desc, creation desc", limit_page_length=8)
 	for c in care:
