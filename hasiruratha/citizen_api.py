@@ -453,6 +453,13 @@ def review_application(name=None, approve=1, notes=None):
 		if app.tree and not frappe.db.get_value("HR Tree", app.tree, "owner_volunteer_id"):
 			frappe.db.set_value("HR Tree", app.tree, "owner_volunteer_id", vol.name)
 			app.status = "Assigned"
+		if app.application_type == "Visit Request" and app.visit:
+			try:      # the accepted visit becomes a task on the volunteer's page
+				from hasiruratha.hasiruratha.page.hr_console import hr_volunteers
+				pv = frappe.db.get_value("HR Visit", app.visit, ["planned_date", "planned_time"], as_dict=True) or {}
+				hr_volunteers.assign_task("visit", app.visit, [app.volunteer], pv.get("planned_date"), pv.get("planned_time"), notes or "")
+			except Exception:
+				frappe.log_error(title="Hasiru Ratha: could not make the visit task")
 	else:
 		app.status = "Rejected"
 	app.save(ignore_permissions=True)

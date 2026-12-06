@@ -11,6 +11,7 @@
   "application_type",
   "volunteer",
   "tree",
+  "visit",
   "application_date",
   "reason",
   "status",
@@ -25,7 +26,7 @@
    "fieldname": "application_type",
    "fieldtype": "Select",
    "label": "Application Type",
-   "options": "Volunteer Application\nAdmin Assignment",
+   "options": "Volunteer Application\nAdmin Assignment\nVisit Request",
    "reqd": 1
   },
   {
@@ -43,6 +44,13 @@
    "label": "Tree",
    "options": "HR Tree",
    "reqd": 0
+  },
+  {
+   "fieldname": "visit",
+   "fieldtype": "Link",
+   "label": "Visit",
+   "options": "HR Visit",
+   "depends_on": "eval:doc.application_type=='Visit Request'"
   },
   {
    "default": "Today",

@@ -16,6 +16,10 @@
 .vh .row small{color:#5b6660;display:block}
 .vh .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;background:#eef2ee;white-space:nowrap}
 .vh .none{color:#5b6660;padding:8px 0}
+.vh .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 8px}
+.vh .filters select,.vh .filters input[type=search]{padding:9px 10px;border:1px solid #c9d1cc;border-radius:4px;font-size:14px;min-width:200px}
+.vh .vbtn{padding:8px 14px;border-radius:4px;border:1px solid #1f3d36;background:#1f3d36;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
+.vh .vbtn:disabled{opacity:.6;cursor:default}
 </style>
 <div class="vh">
 {% if not vol %}
@@ -43,14 +47,32 @@
 
 	<h2>{{ _("My upcoming tasks") }}</h2>
 	{% for t in tasks %}
-	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><span class="tag">{{ t.status|e }}</span></div>
+	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b> <span class="tag">{{ t.task_type|e }}</span><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><span class="tag">{{ t.status|e }}</span></div>
 	{% else %}<div class="none">{{ _("No tasks right now. When the admin assigns you one, it appears here.") }}</div>{% endfor %}
-	{% if tasks %}<div class="links"><a class="out" href="/my-tasks">{{ _("Accept, update or finish tasks") }}</a></div>{% endif %}
+	{% if tasks %}<div class="links"><a class="out" href="/my-tasks">{{ _("Open a task to see the place, update its status and upload your photo as proof") }}</a></div>{% endif %}
+
+	<h2>{{ _("My requests to the admin") }}</h2>
+	{% for r in reqs %}
+	<div class="row"><div><b>{{ r.what|e }}</b><small>{{ r.application_type|e }} · {{ r.day }}</small></div><span class="tag">{{ r.status|e }}</span></div>
+	{% else %}<div class="none">{{ _("Nothing requested yet. Choose a visit or a tree below and the admin will accept it.") }}</div>{% endfor %}
 
 	<h2>{{ _("Upcoming visits that need volunteers") }}</h2>
 	{% for v in visits %}
-	<div class="row"><div><b>{{ (v.service_type or _("Visit"))|e }}</b><small>{{ v.when }}{% if v.area %} · {{ v.area|e }}{% endif %}</small></div><span class="tag">{{ v.volunteers_needed }} {{ _("needed") }}</span></div>
+	<div class="row"><div><b>{{ (v.service_type or _("Visit"))|e }}</b><small>{{ v.when }}{% if v.area %} · {{ v.area|e }}{% endif %} · {{ v.volunteers_needed }} {{ _("needed") }}</small></div>
+		{% if v.asked %}<span class="tag">{{ _("Requested") }}</span>{% elif vol.active %}<button type="button" class="vbtn" data-visit="{{ v.visit_id|e }}">{{ _("I am available") }}</button>{% endif %}</div>
 	{% else %}<div class="none">{{ _("No planned visits yet.") }}</div>{% endfor %}
+
+	{% if vol.active %}
+	<h2>{{ _("Find trees to look after") }}</h2>
+	<p class="sub">{{ _("See the trees in every zone. Choose the ones you are willing to look after and the admin will accept your request.") }}</p>
+	<div class="filters">
+		<select id="t-zone"><option value="">{{ _("All zones") }}</option></select>
+		<input id="t-q" type="search" placeholder="{{ _('Search tree, species, area or road') }}">
+		<label><input type="checkbox" id="t-free"> {{ _("Only trees with no caretaker") }}</label>
+	</div>
+	<div id="t-list"><div class="none">{{ _("Loading trees…") }}</div></div>
+	<div class="links"><a class="out" href="#" id="t-more" style="display:none">{{ _("Show more") }}</a></div>
+	{% endif %}
 
 	<h2>{{ _("My trees") }}</h2>
 	{% for t in trees %}
@@ -64,4 +86,44 @@
 	{% else %}<div class="none">{{ _("Nothing logged yet. Log your first watering from the map.") }}</div>{% endfor %}
 {% endif %}
 </div>
+{% endblock %}
+{% block script %}
+{{ super() }}
+{% include "templates/includes/hr_js.html" %}
+<script>
+(function () {
+	const $ = (s) => document.querySelector(s);
+	const post = (m, a) => HR.call("hasiruratha.volunteer_home." + m, a, true);
+	document.querySelectorAll(".vbtn[data-visit]").forEach((b) => b.onclick = async () => {
+		b.disabled = true;
+		try { await post("request_visit", { visit: b.dataset.visit }); b.outerHTML = '<span class="tag">Requested</span>'; }
+		catch (e) { alert(e.message); b.disabled = false; }
+	});
+	const list = $("#t-list"); if (!list) return;
+	let start = 0;
+	const row = (t) => `<div class="row"><div><b>${HR.esc(t.tree)}</b>${t.species ? " · " + HR.esc(t.species) : ""}
+		<small>${HR.esc([t.road, t.area].filter(Boolean).join(", "))}${t.zone ? " · " + HR.esc(t.zone) : ""}${t.last_watered ? " · last watered " + HR.esc(t.last_watered) : " · not watered yet"}${t.cond ? " · " + HR.esc(t.cond) : ""}${t.free ? " · no caretaker yet" : ""}</small></div>
+		${t.mine ? '<span class="tag">Yours</span>' : t.asked ? '<span class="tag">Requested</span>' : `<button type="button" class="vbtn" data-tree="${HR.esc(t.tree)}">I can look after this</button>`}</div>`;
+	async function load(reset) {
+		if (reset) { start = 0; list.innerHTML = ""; }
+		const r = await HR.call("hasiruratha.volunteer_home.trees", { zone: $("#t-zone").value, q: $("#t-q").value, needs_caretaker: $("#t-free").checked ? 1 : 0, start });
+		list.insertAdjacentHTML("beforeend", r.trees.map(row).join("") || (reset ? '<div class="none">No trees match.</div>' : ""));
+		start += r.trees.length; $("#t-more").style.display = r.more ? "" : "none";
+	}
+	list.addEventListener("click", async (e) => {
+		const b = e.target.closest(".vbtn[data-tree]"); if (!b) return;
+		const free = window.prompt("When are you free to look after it? For example: Saturday mornings (optional)", "");
+		if (free === null) return;
+		b.disabled = true;
+		try { await post("request_tree", { tree: b.dataset.tree, free }); b.outerHTML = '<span class="tag">Requested</span>'; }
+		catch (err) { alert(err.message); b.disabled = false; }
+	});
+	$("#t-more").onclick = (e) => { e.preventDefault(); load(false); };
+	["#t-zone", "#t-free"].forEach((s) => $(s).onchange = () => load(true));
+	let tm; $("#t-q").oninput = () => { clearTimeout(tm); tm = setTimeout(() => load(true), 350); };
+	HR.call("hasiruratha.volunteer_home.zones").then((z) => z.forEach((x) => $("#t-zone").insertAdjacentHTML("beforeend",
+		`<option value="${HR.esc(x.id)}">${HR.esc(x.name)} (${x.trees} trees, ${x.without_caretaker} need a caretaker)</option>`))).catch(() => {});
+	load(true).catch((e) => { list.innerHTML = '<div class="none">' + HR.esc(e.message) + "</div>"; });
+})();
+</script>
 {% endblock %}

@@ -38,7 +38,7 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 ### Volunteer pages
 | Page | What it is |
 |---|---|
-| `/volunteer` | **The volunteer's own page on the website**: volunteer ID and zone, upcoming tasks, upcoming visits that need volunteers, my trees, my care log, hours given, and how many volunteers are active. Volunteers land here after signing in. They have **no access to the Desk** |
+| `/volunteer` | **The volunteer's own page on the website**: volunteer ID and zone, upcoming tasks, upcoming visits that need volunteers, my trees, my care log, hours given, and how many volunteers are active. Volunteers land here after signing in. They can browse the trees in **every zone**, tap **I can look after this** on a tree, or **I am available** on an upcoming visit. The admin accepts the request in one click (an *HR Application*), and an accepted visit becomes a task. For tasks they update the status and upload a photo as proof (`/my-tasks`). They have **no access to the Desk** |
 | `/volunteer-signup`, `/volunteer-login`, `/volunteer-reset` | Join (name, mobile, email, address, road, area, pin code, zone, what to help with, free on weekdays / Saturdays / Sundays, email code, password), sign in, set or reset the password. The volunteer gets a **volunteer ID** when they join; an admin approves. The old `/become-a-volunteer` form is retired and redirects here |
 | `/trees` | The map, plus the volunteer's own trees (*My volunteer trees* in the menu and on the *See my trees* button after sign-up). Trees assigned to the volunteer; log watering and other care, add GPS |
 | `/my-tasks` | Tasks the admin assigned: accept, on the way, done (photo needed), declined |

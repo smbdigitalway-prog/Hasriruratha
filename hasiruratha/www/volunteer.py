@@ -65,6 +65,16 @@ def get_context(context):
 		v.when = " ".join(x for x in (_d(v.planned_date), v.planned_time or "") if x)
 		context.visits.append(v)
 	context.visits = context.visits[:6]
+	asked = set(frappe.get_all("HR Application", {"volunteer": vid, "application_type": "Visit Request", "status": ["in", ["Pending", "Approved"]]}, pluck="visit"))
+	for v in context.visits:
+		v.asked = v.visit_id in asked
+
+	reqs = frappe.get_all("HR Application", {"volunteer": vid},
+	                      ["name", "application_type", "tree", "visit", "status", "application_date"], order_by="creation desc", limit_page_length=8)
+	for r in reqs:
+		r.what = ("Visit " + r.visit) if r.application_type == "Visit Request" else (("Tree " + r.tree) if r.tree else "Join Hasiru Ratha")
+		r.day = _d(r.application_date)
+	context.reqs = reqs
 
 	context.volunteers_total = frappe.db.count("HR Volunteer", {"active": 1})
 	context.volunteers_zone = frappe.db.count("HR Volunteer", {"active": 1, "primary_zone_id": vol.primary_zone_id}) if vol.primary_zone_id else 0
