@@ -19,45 +19,6 @@ def _volunteer():
 	return vol
 
 
-@frappe.whitelist()
-def zones():
-	"""Every zone with the number of trees in it, so a volunteer can see where trees are."""
-	_volunteer()
-	return frappe.db.sql("""
-		select s.zone_id as id, ifnull(z.zone_name, s.zone_id) as name, count(t.name) as trees,
-		       sum(ifnull(t.owner_volunteer_id, '') = '') as without_caretaker
-		from `tabHR Tree` t join `tabHR Site` s on s.name = t.site_id left join `tabHR Zone` z on z.name = s.zone_id
-		where ifnull(t.status, '') != 'Merged' and ifnull(s.zone_id, '') != ''
-		group by s.zone_id, z.zone_name order by trees desc""", as_dict=True)
-
-
-@frappe.whitelist()
-def trees(zone=None, q=None, needs_caretaker=0, start=0):
-	"""Trees to choose from. Shows place and care details only: never who the caretaker is."""
-	vol = _volunteer()
-	cond, args = ["ifnull(t.status, '') != 'Merged'"], []
-	if zone:
-		cond.append("s.zone_id = %s")
-		args.append(zone)
-	if cint(needs_caretaker):
-		cond.append("ifnull(t.owner_volunteer_id, '') = ''")
-	q = (q or "").strip()[:60]
-	if q:
-		cond.append("(t.name like %s or ifnull(t.species, '') like %s or ifnull(s.area, '') like %s or ifnull(s.road, '') like %s)")
-		args += ["%" + q + "%"] * 4
-	rows = frappe.db.sql(f"""
-		select t.name as tree, t.species, t.status, t.`condition` as cond, t.last_watered, (ifnull(t.owner_volunteer_id, '') = '') as free,
-		       (t.owner_volunteer_id = %s) as mine, s.area, s.road, ifnull(z.zone_name, s.zone_id) as zone
-		from `tabHR Tree` t join `tabHR Site` s on s.name = t.site_id left join `tabHR Zone` z on z.name = s.zone_id
-		where {' and '.join(cond)}
-		order by free desc, t.last_watered asc, t.name limit 31 offset %s""", [vol.name] + args + [cint(start)], as_dict=True)
-	asked = set(frappe.get_all("HR Application", {"volunteer": vol.name, "status": "Pending", "tree": ["in", [r.tree for r in rows] or [""]]}, pluck="tree"))
-	for r in rows:
-		r.asked = r.tree in asked
-		r.last_watered = str(r.last_watered) if r.last_watered else ""
-	return {"trees": rows[:30], "more": len(rows) > 30}
-
-
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=40, seconds=3600)
 def request_tree(tree=None, free=None):

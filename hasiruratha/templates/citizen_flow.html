@@ -56,7 +56,7 @@
   </div>
   <h1>{{ cf.heading }}</h1>
   <p class="sub">{{ cf.sub }}</p>
-  {% if is_guest %}<div class="visitor">You are browsing as a visitor. You can explore the map and every tree on it. <a href="/login?redirect-to={{ cf.path }}">Log in</a> when you are ready to send.</div>{% endif %}
+  {% if is_guest %}<div class="visitor">You are browsing as a visitor. You can explore the map and every tree on it. <a href="/citizen-login?next={{ cf.path }}">Log in</a> when you are ready to send.</div>{% endif %}
 
   <h2><i>1</i><span id="h1t"></span></h2>
   <p class="sub" id="s1"></p>
@@ -272,7 +272,7 @@
   // ---------- send ----------
   function say(t, c) { var o = $("#out"); o.textContent = t; o.className = "msg " + (c || ""); }
   $("#send").onclick = function () {
-    if (GUEST) { location.href = "/login?redirect-to=" + encodeURIComponent(location.pathname + location.search); return; }
+    if (GUEST) { location.href = "/citizen-login?next=" + encodeURIComponent(location.pathname + location.search); return; }
     if (S.lat == null) return say("Set the location in step 1 first.", "err");
     if (!photoData) return say("Add a photo in step 2.", "err");
     var extra = {}, bad = null;

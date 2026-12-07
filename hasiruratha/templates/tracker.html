@@ -66,7 +66,7 @@
     return h+'</details></div></div>';
   }
   fetch('/api/method/hasiruratha.portal.tracker.get_my_items?kind='+kind,{credentials:'same-origin'})
-   .then(function(r){if(r.status===401||r.status===403){location.href='/login?redirect-to='+encodeURIComponent(location.pathname);throw 0;}return r.json();})
+   .then(function(r){if(r.status===401||r.status===403){location.href='/citizen-login?next='+encodeURIComponent(location.pathname);throw 0;}return r.json();})
    .then(function(j){
       var d=j.message||{items:[],steps:[],negative:[]},items=d.items||[],steps=d.steps||[],neg=d.negative||[];
       var last=steps.length-1,done=items.filter(function(i){return i.step>-1&&i.step===last&&steps.length>1;}).length,bad=items.filter(function(i){return neg.indexOf(i.status)>-1;}).length;

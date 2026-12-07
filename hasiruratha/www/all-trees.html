@@ -1,0 +1,21 @@
+{% extends "templates/web.html" %}
+{% block title %}All trees · Hasiru Ratha{% endblock %}
+{% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
+{% block page_content %}
+{% include "templates/includes/vh_css.html" %}
+<div class="vh">
+	<h1>{{ _("Trees of Hasiru Ratha") }}</h1>
+	<p class="sub">{{ _("Every tree on our map. Plant a new one, report a problem on any tree, or volunteer to look after one.") }}</p>
+	<div class="links" style="margin-bottom:16px">
+		<a href="/plant">{{ _("Plant a tree") }}</a><a href="/report">{{ _("Report a tree") }}</a>
+		{% if is_volunteer %}<a href="/volunteer">{{ _("My volunteer page") }}</a>{% else %}<a href="/volunteer-signup">{{ _("Become a volunteer") }}</a>{% endif %}
+		<a class="out" href="/my-trees">{{ _("My plantings") }}</a><a class="out" href="/my-reports">{{ _("My reports") }}</a>
+	</div>
+	{% include "templates/includes/tree_browser.html" %}
+</div>
+{% endblock %}
+{% block script %}
+{{ super() }}
+{% include "templates/includes/hr_js.html" %}
+{% include "templates/includes/tree_browser_js.html" %}
+{% endblock %}

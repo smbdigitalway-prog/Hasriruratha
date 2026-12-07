@@ -1,0 +1,45 @@
+<script>
+(function () {
+	const $ = (s) => document.querySelector(s), list = $("#t-list");
+	if (!list) return;
+	let start = 0, isVol = false;
+	const stat = (n, label) => `<div class="stat"><b>${n}</b><span>${label}</span></div>`;
+	const row = (t) => {
+		const place = HR.esc([t.road, t.area].filter(Boolean).join(", "));
+		const care = isVol ? (t.free ? "no caretaker yet" : "looked after by " + HR.esc(t.caretaker || "a volunteer")) : (t.free ? "needs a caretaker" : "has a caretaker");
+		const rep = `<a class="vbtn out" href="/report?tree=${encodeURIComponent(t.tree)}">Report a problem</a>`;
+		const main = t.mine ? '<span class="tag">Yours</span>'
+			: isVol ? (t.asked ? '<span class="tag">Requested</span>' : `<button type="button" class="vbtn" data-tree="${HR.esc(t.tree)}">I can look after this</button>`)
+			: (t.free ? '<a class="vbtn" href="/volunteer-signup">Volunteer for it</a>' : "");
+		return `<div class="row"><div><b>${HR.esc(t.tree)}</b>${t.species ? " · " + HR.esc(t.species) : ""}
+			<small>${place}${t.zone ? " · " + HR.esc(t.zone) : ""}${t.last_watered ? " · last watered " + HR.esc(t.last_watered) : " · not watered yet"}${t.cond ? " · " + HR.esc(t.cond) : ""} · ${care}</small></div>
+			<div class="acts">${main}${rep}</div></div>`;
+	};
+	async function load(reset) {
+		if (reset) { start = 0; list.innerHTML = ""; }
+		const r = await HR.call("hasiruratha.tree_hub.trees", { zone: $("#t-zone").value, q: $("#t-q").value,
+			needs_caretaker: $("#t-free").checked ? 1 : 0, mine: $("#t-mine").checked ? 1 : 0, start });
+		isVol = r.is_volunteer;
+		list.insertAdjacentHTML("beforeend", r.trees.map(row).join("") || (reset ? '<div class="none">No trees match.</div>' : ""));
+		start += r.trees.length; $("#t-more").style.display = r.more ? "" : "none";
+	}
+	list.addEventListener("click", async (e) => {
+		const b = e.target.closest(".vbtn[data-tree]"); if (!b) return;
+		const free = window.prompt("When are you free to look after it? For example: Saturday mornings (optional)", "");
+		if (free === null) return;
+		b.disabled = true;
+		try { await HR.call("hasiruratha.volunteer_home.request_tree", { tree: b.dataset.tree, free }, true); b.outerHTML = '<span class="tag">Requested</span>'; }
+		catch (err) { alert(err.message); b.disabled = false; }
+	});
+	$("#t-more").onclick = (e) => { e.preventDefault(); load(false); };
+	["#t-zone", "#t-free", "#t-mine"].forEach((s) => $(s).onchange = () => load(true));
+	let tm; $("#t-q").oninput = () => { clearTimeout(tm); tm = setTimeout(() => load(true), 350); };
+	HR.call("hasiruratha.tree_hub.summary").then((s) => {
+		$("#tb-sum").innerHTML = stat(s.total, "Trees present") + stat(s.with_caretaker, "Being looked after") + stat(s.without_caretaker, "Need a caretaker")
+			+ stat(s.volunteers, "Active volunteers") + (s.is_volunteer ? stat(s.mine, "My volunteer trees") : "");
+		if (s.is_volunteer) $("#t-mine-wrap").style.display = "";
+		s.zones.forEach((x) => $("#t-zone").insertAdjacentHTML("beforeend", `<option value="${HR.esc(x.id)}">${HR.esc(x.name)} (${x.trees} trees, ${x.without_caretaker} need a caretaker)</option>`));
+	}).catch(() => {});
+	load(true).catch((e) => { list.innerHTML = '<div class="none">' + HR.esc(e.message) + "</div>"; });
+})();
+</script>

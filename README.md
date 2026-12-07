@@ -28,7 +28,8 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | Page | What it is |
 |---|---|
 | `/hasiru-ratha` | The public home page (a Frappe Web Page made of "HR Block ..." sections) |
-| `/trees` | Public map of every planting spot. No volunteer details are shown |
+| `/trees` | Map of every planting spot. No volunteer details are shown |
+| `/all-trees` | **Every tree in a list**, for any signed-in person: how many trees there are, how many are looked after, filters by zone, a *Report a problem* button on every tree, and *Volunteer for it* on trees with no caretaker. Citizens see only whether a tree has a caretaker |
 | `/plant`, `/report` | Guided "plant a tree" and "report a tree" flows (photo, location, a few questions) |
 | `/plant-a-tree/new`, `/report-a-tree/new` | The same actions as Frappe Web Forms |
 | `/request`, `/my-requests` | Raise a "new location" or "maintenance" request and follow it |
@@ -38,7 +39,7 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 ### Volunteer pages
 | Page | What it is |
 |---|---|
-| `/volunteer` | **The volunteer's own page on the website**: volunteer ID and zone, upcoming tasks, upcoming visits that need volunteers, my trees, my care log, hours given, and how many volunteers are active. Volunteers land here after signing in. They can browse the trees in **every zone**, tap **I can look after this** on a tree, or **I am available** on an upcoming visit. The admin accepts the request in one click (an *HR Application*), and an accepted visit becomes a task. For tasks they update the status and upload a photo as proof (`/my-tasks`). They have **no access to the Desk** |
+| `/volunteer` | **The volunteer's own page on the website**: volunteer ID and zone, upcoming tasks, upcoming visits that need volunteers, my trees, my care log, hours given, and how many volunteers are active. Volunteers land here after signing in. They can plant a tree, report a tree, and browse **every tree in every zone** (who looks after it, when it was last watered, a *Report a problem* button on each), tap **I can look after this** on a tree, or **I am available** on an upcoming visit. A *Who is doing what* feed shows the latest care by other volunteers (first names only). The admin accepts the request in one click (an *HR Application*), and an accepted visit becomes a task. For tasks they update the status and upload a photo as proof (`/my-tasks`). They have **no access to the Desk** |
 | `/volunteer-signup`, `/volunteer-login`, `/volunteer-reset` | Join (name, mobile, email, address, road, area, pin code, zone, what to help with, free on weekdays / Saturdays / Sundays, email code, password), sign in, set or reset the password. The volunteer gets a **volunteer ID** when they join; an admin approves. The old `/become-a-volunteer` form is retired and redirects here |
 | `/trees` | The map, plus the volunteer's own trees (*My volunteer trees* in the menu and on the *See my trees* button after sign-up). Trees assigned to the volunteer; log watering and other care, add GPS |
 | `/my-tasks` | Tasks the admin assigned: accept, on the way, done (photo needed), declined |
@@ -128,6 +129,7 @@ hasiruratha/                       <- the Frappe app package
   event_api.py, stats_api.py, public_api.py, boards.py     backend (what the pages call)
   citizen_auth.py, volunteer_auth.py, otp.py                sign-in and email codes
   zones.py                                                  makes a new zone for a new place
+  tree_hub.py, volunteer_home.py                            the tree directory, and the volunteer's tree and visit requests
   permissions.py, install.py, renderer.py                   roles, first-time setup, redirects
 docs/                              notes, setup guide, requirements status, doctype list, archive/
 tools/                             test scripts (not part of the running app)

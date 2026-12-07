@@ -1,0 +1,9 @@
+<div class="stats" id="tb-sum"></div>
+<div class="filters" style="margin-top:14px">
+	<select id="t-zone"><option value="">{{ _("All zones") }}</option></select>
+	<input id="t-q" type="search" placeholder="{{ _('Search tree, species, area or road') }}">
+	<label><input type="checkbox" id="t-free"> {{ _("Only trees with no caretaker") }}</label>
+	<label id="t-mine-wrap" style="display:none"><input type="checkbox" id="t-mine"> {{ _("Only my trees") }}</label>
+</div>
+<div id="t-list"><div class="none">{{ _("Loading trees…") }}</div></div>
+<div class="links"><a class="out" href="#" id="t-more" style="display:none">{{ _("Show more") }}</a></div>

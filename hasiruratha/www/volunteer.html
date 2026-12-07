@@ -2,25 +2,7 @@
 {% block title %}My volunteering · Hasiru Ratha{% endblock %}
 {% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
 {% block page_content %}
-<style>
-.vh{max-width:980px;margin:24px auto 56px;padding:0 16px}
-.vh h1{font-size:26px;margin:0 0 4px}.vh h2{font-size:18px;margin:30px 0 10px}
-.vh .sub{color:#5b6660;margin:0 0 18px}
-.vh .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.vh .stat{border:1px solid #d8ddd8;border-radius:10px;padding:14px;background:#fff}
-.vh .stat b{display:block;font-size:28px;color:#1f3d36}.vh .stat span{font-size:13px;color:#5b6660}
-.vh .links{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}
-.vh .links a{display:inline-block;padding:10px 16px;border-radius:4px;background:#1f3d36;color:#fff!important;text-decoration:none!important;font-weight:600;font-size:14px}
-.vh .links a.out{background:#fff;color:#1f3d36!important;border:1px solid #1f3d36}
-.vh .row{border:1px solid #d8ddd8;border-radius:10px;padding:12px 14px;margin:8px 0;background:#fff;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.vh .row small{color:#5b6660;display:block}
-.vh .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;background:#eef2ee;white-space:nowrap}
-.vh .none{color:#5b6660;padding:8px 0}
-.vh .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 8px}
-.vh .filters select,.vh .filters input[type=search]{padding:9px 10px;border:1px solid #c9d1cc;border-radius:4px;font-size:14px;min-width:200px}
-.vh .vbtn{padding:8px 14px;border-radius:4px;border:1px solid #1f3d36;background:#1f3d36;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
-.vh .vbtn:disabled{opacity:.6;cursor:default}
-</style>
+{% include "templates/includes/vh_css.html" %}
 <div class="vh">
 {% if not vol %}
 	<h1>{{ _("My volunteering") }}</h1>
@@ -40,9 +22,9 @@
 	</div>
 
 	<div class="links">
-		<a href="/my-tasks">{{ _("My tasks") }}</a><a href="/trees">{{ _("My trees and care log") }}</a>
-		<a class="out" href="/gps-tagging">{{ _("GPS tagging") }}</a><a class="out" href="/green-diary-new">{{ _("Add to the Green Diary") }}</a>
-		<a class="out" href="/impact">{{ _("Impact") }}</a>
+		<a href="/plant">{{ _("Plant a tree") }}</a><a href="/report">{{ _("Report a tree") }}</a><a href="#find">{{ _("Look after a tree") }}</a>
+		<a class="out" href="/my-tasks">{{ _("My tasks") }}</a><a class="out" href="/gps-tagging">{{ _("GPS tagging") }}</a>
+		<a class="out" href="/green-diary-new">{{ _("Add to the Green Diary") }}</a><a class="out" href="/impact">{{ _("Impact") }}</a>
 	</div>
 
 	<h2>{{ _("My upcoming tasks") }}</h2>
@@ -63,18 +45,15 @@
 	{% else %}<div class="none">{{ _("No planned visits yet.") }}</div>{% endfor %}
 
 	{% if vol.active %}
-	<h2>{{ _("Find trees to look after") }}</h2>
-	<p class="sub">{{ _("See the trees in every zone. Choose the ones you are willing to look after and the admin will accept your request.") }}</p>
-	<div class="filters">
-		<select id="t-zone"><option value="">{{ _("All zones") }}</option></select>
-		<input id="t-q" type="search" placeholder="{{ _('Search tree, species, area or road') }}">
-		<label><input type="checkbox" id="t-free"> {{ _("Only trees with no caretaker") }}</label>
-	</div>
-	<div id="t-list"><div class="none">{{ _("Loading trees…") }}</div></div>
-	<div class="links"><a class="out" href="#" id="t-more" style="display:none">{{ _("Show more") }}</a></div>
+	<h2 id="find">{{ _("All the trees: choose the ones you want to look after") }}</h2>
+	<p class="sub">{{ _("See every tree in every zone, who looks after it and when it was last watered. Tap I can look after this and the admin accepts your request. You can also report a problem on any tree.") }}</p>
+	{% include "templates/includes/tree_browser.html" %}
+
+	<h2>{{ _("Who is doing what") }}</h2>
+	<div id="feed"><div class="none">{{ _("Loading…") }}</div></div>
 	{% endif %}
 
-	<h2>{{ _("My trees") }}</h2>
+	<h2>{{ _("My volunteer trees") }}</h2>
 	{% for t in trees %}
 	<div class="row"><div><b>{{ t.name|e }}</b> {% if t.species %}· {{ t.species|e }}{% endif %}<small>{% if t.site_id %}{{ t.site_id|e }}{% endif %}{% if t.watered %} · {{ _("last watered") }} {{ t.watered }}{% endif %}</small></div><span class="tag">{{ (t.condition or t.status or "")|e }}</span></div>
 	{% else %}<div class="none">{{ _("No trees are assigned to you yet. Open the map to adopt one near you.") }}</div>{% endfor %}
@@ -92,38 +71,16 @@
 {% include "templates/includes/hr_js.html" %}
 <script>
 (function () {
-	const $ = (s) => document.querySelector(s);
-	const post = (m, a) => HR.call("hasiruratha.volunteer_home." + m, a, true);
 	document.querySelectorAll(".vbtn[data-visit]").forEach((b) => b.onclick = async () => {
 		b.disabled = true;
-		try { await post("request_visit", { visit: b.dataset.visit }); b.outerHTML = '<span class="tag">Requested</span>'; }
+		try { await HR.call("hasiruratha.volunteer_home.request_visit", { visit: b.dataset.visit }, true); b.outerHTML = '<span class="tag">Requested</span>'; }
 		catch (e) { alert(e.message); b.disabled = false; }
 	});
-	const list = $("#t-list"); if (!list) return;
-	let start = 0;
-	const row = (t) => `<div class="row"><div><b>${HR.esc(t.tree)}</b>${t.species ? " · " + HR.esc(t.species) : ""}
-		<small>${HR.esc([t.road, t.area].filter(Boolean).join(", "))}${t.zone ? " · " + HR.esc(t.zone) : ""}${t.last_watered ? " · last watered " + HR.esc(t.last_watered) : " · not watered yet"}${t.cond ? " · " + HR.esc(t.cond) : ""}${t.free ? " · no caretaker yet" : ""}</small></div>
-		${t.mine ? '<span class="tag">Yours</span>' : t.asked ? '<span class="tag">Requested</span>' : `<button type="button" class="vbtn" data-tree="${HR.esc(t.tree)}">I can look after this</button>`}</div>`;
-	async function load(reset) {
-		if (reset) { start = 0; list.innerHTML = ""; }
-		const r = await HR.call("hasiruratha.volunteer_home.trees", { zone: $("#t-zone").value, q: $("#t-q").value, needs_caretaker: $("#t-free").checked ? 1 : 0, start });
-		list.insertAdjacentHTML("beforeend", r.trees.map(row).join("") || (reset ? '<div class="none">No trees match.</div>' : ""));
-		start += r.trees.length; $("#t-more").style.display = r.more ? "" : "none";
-	}
-	list.addEventListener("click", async (e) => {
-		const b = e.target.closest(".vbtn[data-tree]"); if (!b) return;
-		const free = window.prompt("When are you free to look after it? For example: Saturday mornings (optional)", "");
-		if (free === null) return;
-		b.disabled = true;
-		try { await post("request_tree", { tree: b.dataset.tree, free }); b.outerHTML = '<span class="tag">Requested</span>'; }
-		catch (err) { alert(err.message); b.disabled = false; }
-	});
-	$("#t-more").onclick = (e) => { e.preventDefault(); load(false); };
-	["#t-zone", "#t-free"].forEach((s) => $(s).onchange = () => load(true));
-	let tm; $("#t-q").oninput = () => { clearTimeout(tm); tm = setTimeout(() => load(true), 350); };
-	HR.call("hasiruratha.volunteer_home.zones").then((z) => z.forEach((x) => $("#t-zone").insertAdjacentHTML("beforeend",
-		`<option value="${HR.esc(x.id)}">${HR.esc(x.name)} (${x.trees} trees, ${x.without_caretaker} need a caretaker)</option>`))).catch(() => {});
-	load(true).catch((e) => { list.innerHTML = '<div class="none">' + HR.esc(e.message) + "</div>"; });
+	const feed = document.getElementById("feed");
+	if (feed) HR.call("hasiruratha.tree_hub.activity").then((rows) => {
+		feed.innerHTML = rows.map((r) => `<div class="row"><div><b>${HR.esc(r.who)}</b> ${HR.esc(r.activity || "cared for")} ${r.tree ? "tree " + HR.esc(r.tree) : ""}<small>${HR.esc(r.day)}</small></div></div>`).join("") || '<div class="none">No care logged yet. Be the first.</div>';
+	}).catch(() => { feed.innerHTML = ""; });
 })();
 </script>
+{% include "templates/includes/tree_browser_js.html" %}
 {% endblock %}
