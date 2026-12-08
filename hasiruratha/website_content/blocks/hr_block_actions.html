@@ -27,4 +27,20 @@
   {% endfor %}
   </div>
 </div>
+<script>
+/* A signed-in volunteer sees "My volunteer record" where visitors see "Become a Volunteer". */
+(function () {
+	var m = document.cookie.match(/(?:^|; )user_id=([^;]*)/);
+	if (!m || decodeURIComponent(m[1]) === "Guest") return;
+	fetch("/api/method/hasiruratha.citizen_auth.me", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
+		var d = j && j.message; if (!d || !d.is_volunteer) return;
+		document.querySelectorAll("#hr-join .hrb-card").forEach(function (c) {
+			var a = c.querySelector("a.hrb-btn"); if (!a || !/volunteer/i.test(a.getAttribute("href") || "")) return;
+			c.querySelector("h3").textContent = "My volunteer record";
+			c.querySelector("p").textContent = "Thank you for choosing us as a volunteer. See the trees you look after, the trees you asked for and your tasks.";
+			a.textContent = "My volunteer record"; a.setAttribute("href", "/volunteer");
+		});
+	}).catch(function () {});
+})();
+</script>
 </section>

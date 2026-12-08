@@ -1,68 +1,53 @@
 {% extends "templates/web.html" %}
-{% block title %}My volunteering · Hasiru Ratha{% endblock %}
+{% block title %}My volunteer record · Hasiru Ratha{% endblock %}
 {% block style %}{% include "templates/includes/hr_ui.html" %}{% endblock %}
 {% block page_content %}
 {% include "templates/includes/vh_css.html" %}
 <div class="vh">
 {% if not vol %}
-	<h1>{{ _("My volunteering") }}</h1>
+	<h1>{{ _("My volunteer record") }}</h1>
 	<p class="sub">{% if is_admin %}{{ _("You are signed in as an admin, so there is no volunteer record to show here. Admins work in the Desk.") }}{% else %}{{ _("We could not find a volunteer record for this account.") }}{% endif %}</p>
 	<div class="links"><a href="/hasiru-ratha">{{ _("Home") }}</a>{% if is_admin %}<a class="out" href="/desk/hasiruratha/hasiru_ratha_admin">{{ _("Admin workspace") }}</a>{% endif %}</div>
 {% else %}
-	<h1>{{ _("Welcome, {0}").format(vol.volunteer_name|e) }}</h1>
-	<p class="sub">{{ _("Volunteer ID") }} <b>{{ vol.name|e }}</b>{% if zone %} · {{ zone|e }}{% endif %}{% if vol.area %} · {{ vol.area|e }}{% endif %}{% if joined %} · {{ _("joined") }} {{ joined }}{% endif %}{% if vol.availability %} · {{ _("free") }}: {{ vol.availability|e }}{% endif %}{% if not vol.active %} · <b>{{ _("waiting for approval") }}</b>{% endif %}</p>
+	<h1>{{ _("Thank you for choosing us as a volunteer, {0}").format(vol.volunteer_name|e) }}</h1>
+	<p class="sub">{{ _("My volunteer record") }} · {{ _("Volunteer ID") }} <b>{{ vol.name|e }}</b>{% if zone %} · {{ zone|e }}{% endif %}{% if vol.area %} · {{ vol.area|e }}{% endif %}{% if joined %} · {{ _("joined") }} {{ joined }}{% endif %}{% if vol.availability %} · {{ _("free") }}: {{ vol.availability|e }}{% endif %}{% if not vol.active %} · <b>{{ _("waiting for approval") }}</b>{% endif %}</p>
 
 	<div class="stats">
-		<div class="stat"><b>{{ trees_n }}</b><span>{{ _("My trees") }}</span></div>
+		<div class="stat"><b>{{ trees|length }}</b><span>{{ _("Trees I look after") }}</span></div>
+		<div class="stat"><b>{{ tasks_open }}</b><span>{{ _("Open tasks") }}</span></div>
 		<div class="stat"><b>{{ care_n }}</b><span>{{ _("Care visits I logged") }}</span></div>
 		<div class="stat"><b>{{ hours }}</b><span>{{ _("Hours I gave") }}</span></div>
-		<div class="stat"><b>{{ tasks|length }}</b><span>{{ _("Upcoming tasks") }}</span></div>
-		<div class="stat"><b>{{ tasks_done }}</b><span>{{ _("Tasks finished") }}</span></div>
-		<div class="stat"><b>{{ volunteers_total }}</b><span>{{ _("Active volunteers") }}{% if volunteers_zone %} · {{ volunteers_zone }} {{ _("in my zone") }}{% endif %}</span></div>
 	</div>
 
 	<div class="links">
-		<a href="/plant">{{ _("Plant a tree") }}</a><a href="/report">{{ _("Report a tree") }}</a><a href="#find">{{ _("Look after a tree") }}</a>
-		<a class="out" href="/my-tasks">{{ _("My tasks") }}</a><a class="out" href="/gps-tagging">{{ _("GPS tagging") }}</a>
-		<a class="out" href="/green-diary-new">{{ _("Add to the Green Diary") }}</a><a class="out" href="/impact">{{ _("Impact") }}</a>
+		<a href="/plant">{{ _("Plant a tree") }}</a><a href="/report">{{ _("Report a tree") }}</a><a href="/all-trees">{{ _("Find more trees to look after") }}</a>
+		<a class="out" href="/my-tasks">{{ _("My tasks") }}</a><a class="out" href="/trees">{{ _("Trees map") }}</a>
 	</div>
 
-	<h2>{{ _("My upcoming tasks") }}</h2>
-	{% for t in tasks %}
-	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b> <span class="tag">{{ t.task_type|e }}</span><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><span class="tag">{{ t.status|e }}</span></div>
-	{% else %}<div class="none">{{ _("No tasks right now. When the admin assigns you one, it appears here.") }}</div>{% endfor %}
-	{% if tasks %}<div class="links"><a class="out" href="/my-tasks">{{ _("Open a task to see the place, update its status and upload your photo as proof") }}</a></div>{% endif %}
+	<h2>{{ _("Trees I look after") }}</h2>
+	{% for t in trees %}
+	<div class="row"><div><b>{{ t.name|e }}</b>{% if t.species %} · {{ t.species|e }}{% endif %}<small>{{ t.where|e }}{% if t.watered %} · {{ _("last watered") }} {{ t.watered }}{% else %} · {{ _("not watered yet") }}{% endif %}</small></div>
+		<div class="acts"><span class="tag">{{ (t.cond or "")|e }}</span><a class="vbtn out" href="/report?tree={{ t.name|urlencode }}">{{ _("Report a problem") }}</a></div></div>
+	{% else %}<div class="none">{{ _("No trees yet. Choose some in “Find more trees to look after” and the admin will accept your request.") }}</div>{% endfor %}
 
-	<h2>{{ _("My requests to the admin") }}</h2>
+	<h2>{{ _("Trees and visits I asked for") }}</h2>
 	{% for r in reqs %}
 	<div class="row"><div><b>{{ r.what|e }}</b><small>{{ r.application_type|e }} · {{ r.day }}</small></div><span class="tag">{{ r.status|e }}</span></div>
-	{% else %}<div class="none">{{ _("Nothing requested yet. Choose a visit or a tree below and the admin will accept it.") }}</div>{% endfor %}
+	{% else %}<div class="none">{{ _("Nothing requested yet.") }}</div>{% endfor %}
 
+	<h2>{{ _("Tasks from the admin") }}</h2>
+	{% for t in tasks %}
+	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b> <span class="tag">{{ t.task_type|e }}</span><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><span class="tag">{{ t.status|e }}</span></div>
+	{% else %}<div class="none">{{ _("No tasks yet. When the admin gives you one, it appears here.") }}</div>{% endfor %}
+	{% if tasks %}<div class="links"><a class="out" href="/my-tasks">{{ _("Open a task to see the place, update its status and upload your photo as proof") }}</a></div>{% endif %}
+
+	{% if visits and vol.active %}
 	<h2>{{ _("Upcoming visits that need volunteers") }}</h2>
 	{% for v in visits %}
 	<div class="row"><div><b>{{ (v.service_type or _("Visit"))|e }}</b><small>{{ v.when }}{% if v.area %} · {{ v.area|e }}{% endif %} · {{ v.volunteers_needed }} {{ _("needed") }}</small></div>
-		{% if v.asked %}<span class="tag">{{ _("Requested") }}</span>{% elif vol.active %}<button type="button" class="vbtn" data-visit="{{ v.visit_id|e }}">{{ _("I am available") }}</button>{% endif %}</div>
-	{% else %}<div class="none">{{ _("No planned visits yet.") }}</div>{% endfor %}
-
-	{% if vol.active %}
-	<h2 id="find">{{ _("All the trees: choose the ones you want to look after") }}</h2>
-	<p class="sub">{{ _("See every tree in every zone, who looks after it and when it was last watered. Tap I can look after this and the admin accepts your request. You can also report a problem on any tree.") }}</p>
-	{% include "templates/includes/tree_browser.html" %}
-
-	<h2>{{ _("Who is doing what") }}</h2>
-	<div id="feed"><div class="none">{{ _("Loading…") }}</div></div>
+		{% if v.asked %}<span class="tag">{{ _("Requested") }}</span>{% else %}<button type="button" class="vbtn" data-visit="{{ v.visit_id|e }}">{{ _("I am available") }}</button>{% endif %}</div>
+	{% endfor %}
 	{% endif %}
-
-	<h2>{{ _("My volunteer trees") }}</h2>
-	{% for t in trees %}
-	<div class="row"><div><b>{{ t.name|e }}</b> {% if t.species %}· {{ t.species|e }}{% endif %}<small>{% if t.site_id %}{{ t.site_id|e }}{% endif %}{% if t.watered %} · {{ _("last watered") }} {{ t.watered }}{% endif %}</small></div><span class="tag">{{ (t.condition or t.status or "")|e }}</span></div>
-	{% else %}<div class="none">{{ _("No trees are assigned to you yet. Open the map to adopt one near you.") }}</div>{% endfor %}
-	{% if trees_n > trees|length %}<div class="none">{{ _("and {0} more on the map").format(trees_n - trees|length) }}</div>{% endif %}
-
-	<h2>{{ _("My recent care log") }}</h2>
-	{% for c in care %}
-	<div class="row"><div><b>{{ c.activity|e }}</b><small>{{ c.day }}{% if c.tree %} · {{ c.tree|e }}{% endif %}</small></div>{% if c.hours %}<span class="tag">{{ c.hours }} h</span>{% endif %}</div>
-	{% else %}<div class="none">{{ _("Nothing logged yet. Log your first watering from the map.") }}</div>{% endfor %}
 {% endif %}
 </div>
 {% endblock %}
@@ -70,17 +55,10 @@
 {{ super() }}
 {% include "templates/includes/hr_js.html" %}
 <script>
-(function () {
-	document.querySelectorAll(".vbtn[data-visit]").forEach((b) => b.onclick = async () => {
-		b.disabled = true;
-		try { await HR.call("hasiruratha.volunteer_home.request_visit", { visit: b.dataset.visit }, true); b.outerHTML = '<span class="tag">Requested</span>'; }
-		catch (e) { alert(e.message); b.disabled = false; }
-	});
-	const feed = document.getElementById("feed");
-	if (feed) HR.call("hasiruratha.tree_hub.activity").then((rows) => {
-		feed.innerHTML = rows.map((r) => `<div class="row"><div><b>${HR.esc(r.who)}</b> ${HR.esc(r.activity || "cared for")} ${r.tree ? "tree " + HR.esc(r.tree) : ""}<small>${HR.esc(r.day)}</small></div></div>`).join("") || '<div class="none">No care logged yet. Be the first.</div>';
-	}).catch(() => { feed.innerHTML = ""; });
-})();
+document.querySelectorAll(".vbtn[data-visit]").forEach((b) => b.onclick = async () => {
+	b.disabled = true;
+	try { await HR.call("hasiruratha.volunteer_home.request_visit", { visit: b.dataset.visit }, true); b.outerHTML = '<span class="tag">Requested</span>'; }
+	catch (e) { alert(e.message); b.disabled = false; }
+});
 </script>
-{% include "templates/includes/tree_browser_js.html" %}
 {% endblock %}

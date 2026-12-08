@@ -6,7 +6,7 @@ import os
 
 import frappe
 
-NAMES = {"HR Block Impact": "hr_block_impact.html", "HR Block Login": "hr_block_login.html"}
+NAMES = {"HR Block Impact": "hr_block_impact.html", "HR Block Login": "hr_block_login.html", "HR Block Actions": "hr_block_actions.html"}
 
 
 def execute():

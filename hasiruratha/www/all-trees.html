@@ -8,14 +8,26 @@
 	<p class="sub">{{ _("Every tree on our map. Plant a new one, report a problem on any tree, or volunteer to look after one.") }}</p>
 	<div class="links" style="margin-bottom:16px">
 		<a href="/plant">{{ _("Plant a tree") }}</a><a href="/report">{{ _("Report a tree") }}</a>
-		{% if is_volunteer %}<a href="/volunteer">{{ _("My volunteer page") }}</a>{% else %}<a href="/volunteer-signup">{{ _("Become a volunteer") }}</a>{% endif %}
+		{% if is_volunteer %}<a href="/volunteer">{{ _("My volunteer record") }}</a>{% else %}<a href="/volunteer-signup">{{ _("Become a volunteer") }}</a>{% endif %}
 		<a class="out" href="/my-trees">{{ _("My plantings") }}</a><a class="out" href="/my-reports">{{ _("My reports") }}</a>
 	</div>
 	{% include "templates/includes/tree_browser.html" %}
+	{% if is_volunteer %}
+	<h2>{{ _("Who is doing what") }}</h2>
+	<div id="feed"><div class="none">{{ _("Loading…") }}</div></div>
+	{% endif %}
 </div>
 {% endblock %}
 {% block script %}
 {{ super() }}
 {% include "templates/includes/hr_js.html" %}
 {% include "templates/includes/tree_browser_js.html" %}
+<script>
+(function () {
+	const feed = document.getElementById("feed");
+	if (feed) HR.call("hasiruratha.tree_hub.activity").then((rows) => {
+		feed.innerHTML = rows.map((r) => `<div class="row"><div><b>${HR.esc(r.who)}</b> ${HR.esc(r.activity || "cared for")} ${r.tree ? "tree " + HR.esc(r.tree) : ""}<small>${HR.esc(r.day)}</small></div></div>`).join("") || '<div class="none">No care logged yet. Be the first.</div>';
+	}).catch(() => { feed.innerHTML = ""; });
+})();
+</script>
 {% endblock %}

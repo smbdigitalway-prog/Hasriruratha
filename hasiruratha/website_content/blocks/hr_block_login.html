@@ -39,8 +39,8 @@
   b.innerHTML='<a class="hrb-btn" href="/my-trees">My trees</a><a class="hrb-btn out" href="/my-reports">My reports</a>'+out; bind();
   fetch('/api/method/hasiruratha.citizen_auth.me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
     var m=j&&j.message; if(!m||!m.is_volunteer)return;
-    x.textContent='Welcome back, volunteer. See your tasks, your trees and your care record.';
-    b.innerHTML='<a class="hrb-btn" href="/volunteer">My volunteer page</a><a class="hrb-btn out" href="/my-tasks">My tasks</a><a class="hrb-btn out" href="/trees">My trees</a>'+out; bind();
+    x.textContent='Thank you for choosing us as a volunteer. See your trees, your requests and your tasks.';
+    b.innerHTML='<a class="hrb-btn" href="/volunteer">My volunteer record</a><a class="hrb-btn out" href="/my-tasks">My tasks</a><a class="hrb-btn out" href="/all-trees">All trees</a>'+out; bind();
   }).catch(function(){});
 })();
 </script>
