@@ -13,8 +13,18 @@ ZONES = [
 ]
 
 
+def _refresh_blocks():
+	"""The home page blocks live in the database: copy website_content/blocks/ into them on every migrate."""
+	try:
+		from hasiruratha.patches.v1_0 import refresh_block_templates
+		refresh_block_templates.execute()
+	except Exception:
+		frappe.log_error(title="Hasiru Ratha: could not refresh the home page blocks")
+
+
 def after_install():
 	"""Idempotent - safe to run on every migrate."""
+	_refresh_blocks()
 	_role("HR Admin", desk_access=1)
 	_role("HR Citizen", desk_access=0)        # citizens use the website pages only
 	_role("HR Volunteer", desk_access=0)      # volunteers use the website (/volunteer), never the Desk

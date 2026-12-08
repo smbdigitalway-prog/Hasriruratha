@@ -35,6 +35,16 @@
 	<div class="row"><div><b>{{ r.what|e }}</b><small>{{ r.application_type|e }} · {{ r.day }}</small></div><span class="tag">{{ r.status|e }}</span></div>
 	{% else %}<div class="none">{{ _("Nothing requested yet.") }}</div>{% endfor %}
 
+	<h2>{{ _("Trees I planted") }}</h2>
+	{% for t in planted %}
+	<div class="row"><div><b>{{ t.name|e }}</b>{% if t.species %} · {{ t.species|e }}{% endif %}<small>{{ t.where|e }}{% if t.day %} · {{ t.day }}{% endif %}</small></div><span class="tag">{{ (t.status or t.condition or "")|e }}</span></div>
+	{% else %}<div class="none">{{ _("You have not planted a tree yet. Use Plant a tree above.") }}</div>{% endfor %}
+
+	<h2>{{ _("Problems I reported") }}</h2>
+	{% for r in reported %}
+	<div class="row"><div><b>{{ (r.issue_type or _("Report"))|e }}</b> · {{ (r.tree_id or "")|e }}<small>{{ r.day }}{% if r.assigned_volunteer_name %} · {{ _("with") }} {{ r.assigned_volunteer_name|e }}{% endif %}</small></div><span class="tag">{{ r.status|e }}</span></div>
+	{% else %}<div class="none">{{ _("You have not reported a problem yet. Use Report a tree above.") }}</div>{% endfor %}
+
 	<h2>{{ _("Tasks from the admin") }}</h2>
 	{% for t in tasks %}
 	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b> <span class="tag">{{ t.task_type|e }}</span><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><span class="tag">{{ t.status|e }}</span></div>

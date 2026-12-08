@@ -40,6 +40,7 @@
 		<a href="{{ H }}#diary">Green Diary</a>
 		<a href="{{ H }}#internships">Internships</a>
 		<a href="{{ H }}#map">Trees map</a>
+		{%- if is_vol %}<a href="/volunteer" style="font-weight:700">My volunteer record</a>{% endif %}
 		<a href="/request" class="hrw-btn" style="margin:0;padding:8px 14px">Raise a request</a>
 		<details>
 			<summary>{{ "My account ▾" if A.signed_in else "Sign in ▾" }}</summary>
@@ -51,7 +52,7 @@
 		<div class="hrw-menu">
 			<a href="{{ H }}#about">About</a><a href="{{ H }}#work">Our Work</a><a href="{{ H }}#impact">Impact</a>
 			<a href="{{ H }}#diary">Green Diary</a><a href="{{ H }}#internships">Internships</a><a href="{{ H }}#map">Trees map</a>
-			<a href="/blog">Learn &amp; stories</a><a href="/request">Raise a request</a>
+			<a href="/blog">Learn &amp; stories</a>{% if is_vol %}<a href="/volunteer"><b>My volunteer record</b></a>{% endif %}<a href="/request">Raise a request</a>
 			<h4>{{ "My account" if A.signed_in else "Sign in" }}</h4>
 			{{ account_links() }}
 		</div>

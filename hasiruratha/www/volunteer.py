@@ -49,6 +49,20 @@ def get_context(context):
 		r.day = _d(r.application_date)
 	context.reqs = reqs
 
+	# my plantings and my reports (a volunteer can plant and report like anyone else)
+	planted = frappe.get_all("HR Tree", {"owner": user}, ["name", "species", "status", "condition", "date_planted", "site_id"],
+	                         order_by="creation desc", limit_page_length=20)
+	for t in planted:
+		a = frappe.db.get_value("HR Site", t.site_id, ["area", "road"], as_dict=True) or {}
+		t.where = ", ".join(x for x in (a.get("road"), a.get("area")) if x)
+		t.day = _d(t.date_planted)
+	context.planted = planted
+	reported = frappe.get_all("HR Tree Report", {"owner": user}, ["report_id", "tree_id", "issue_type", "status", "reported_on", "assigned_volunteer_name"],
+	                          order_by="creation desc", limit_page_length=20)
+	for r in reported:
+		r.day = _d(r.reported_on)
+	context.reported = reported
+
 	# 3. the tasks the admin gave me (open first, then the latest finished ones)
 	tasks = frappe.get_all("HR Volunteer Task", {"volunteer_id": vid},
 	                       ["name", "title", "task_type", "status", "scheduled_date", "scheduled_time", "area", "road"],
