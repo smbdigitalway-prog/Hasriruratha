@@ -25,7 +25,6 @@ after_migrate = "hasiruratha.install.after_install"
 doc_events = {
 	"User": {"validate": "hasiruratha.permissions.set_volunteer_home"},
 	"HR Tree Report": {"on_update": "hasiruratha.citizen_forms.sync_report_status"},
-	"HR Application": {"on_update": "hasiruratha.citizen_forms.sync_application_status"},
 	# the numbers on the home page follow the records at once
 	"HR Tree": {"after_insert": "hasiruratha.website.bust_numbers", "on_update": "hasiruratha.website.bust_numbers", "on_trash": "hasiruratha.website.bust_numbers"},
 	"HR Care Log": {"after_insert": "hasiruratha.website.bust_numbers", "on_trash": "hasiruratha.website.bust_numbers"},

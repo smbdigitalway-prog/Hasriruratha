@@ -1,6 +1,6 @@
 # DocTypes
 
-All 29 live in the module **Hasiruratha**: `hasiruratha/hasiruratha/doctype/<name>/`. Each folder has the `.json` (fields), the `.py` (rules) and sometimes `.js` (buttons, list view).
+All 28 live in the module **Hasiruratha**: `hasiruratha/hasiruratha/doctype/<name>/`. Each folder has the `.json` (fields), the `.py` (rules) and sometimes `.js` (buttons, list view).
 
 Every DocType below is referenced by the running code; none is an unused leftover.
 
@@ -19,7 +19,6 @@ Every DocType below is referenced by the running code; none is an unused leftove
 | Care of trees | HR Care Log | One care action on a tree: watering, guard installed or removed, pruning, hours, photo | Volunteers, admin, sheet import | My trees, impact numbers |
 | Care of trees | HR Condition | Condition note on a tree, site or visit (resolved or not, watering needed). Carried over from the old Sheet | Admin, API | HR Site form |
 | Volunteers | HR Volunteer | The volunteer: **volunteer ID**, name, mobile, email, address, road, area, zone, interests, availability (weekday mornings, weekend mornings, weekday evenings, Saturdays, Sundays, flexible), active or not | Created when an application is approved, or by admin | Assignments, sign-in, impact hours |
-| Volunteers | HR Volunteer Request | **Retired.** Only the old `/become-a-volunteer` web form saved here. That form is unpublished and redirects to `/volunteer-signup`, which writes straight to HR Volunteer and HR Application. The DocType stays, empty, because older code (boards, number card, `citizen_forms.py`) still points at it; it can be removed once those references are cleaned up | Nobody now | Nothing new |
 | Volunteers | HR Application | The approval record. Type **Volunteer Application** (someone asks to join) or **Admin Assignment** (admin gives a volunteer a tree). Status Pending, Approved, Rejected, Assigned, Cancelled, Completed | Created from a volunteer request, or by the admin | Also *Visit Request* (a volunteer offers to join a visit; accepting it makes a task) and tree requests from `/volunteer`. Accept / Reject buttons, Console, Kanban, ToDo for admins. **In use. Do not delete** |
 | Volunteers | HR Volunteer Task | A task for a volunteer (plant, visit, report follow-up): place, date, distance, status, the volunteer's note and photo | Admin (Assign a volunteer) | `/my-tasks`, Console card *Volunteer tasks* |
 | Citizen submissions | HR Citizen Planting | What the plant form saves first (photo, GPS, spot or stretch, number of trees) | Citizen | Admin review, then turned into HR Site and HR Tree |
@@ -40,4 +39,4 @@ Every DocType below is referenced by the running code; none is an unused leftove
 `HR Request` (page `/request`) is the first generation; `HR Citizen Planting` and `HR Citizen Report` (guided `/plant` and `/report`, and the Web Forms) are the second. Both are live, so the admin can see submissions from either.
 
 ## Names of the records
-Places and people keep readable ids (`zone_id`, `site_id`, `tree_id`, `volunteer_id`, `report_id`, `visit_id`). Submissions use numbered names such as `HRCP-00012` (planting), `HRCR-` (report), `HRQ-` (request), `HRVR-` (volunteer request), `HRVT-` (volunteer task), `HRDR-` (duplicate report), `HRDS-` (deleted site), `EVT-` and `EVS-` (events).
+Places and people keep readable ids (`zone_id`, `site_id`, `tree_id`, `volunteer_id`, `report_id`, `visit_id`). Submissions use numbered names such as `HRCP-00012` (planting), `HRCR-` (report), `HRQ-` (request), `HRVT-` (volunteer task), `HRDR-` (duplicate report), `HRDS-` (deleted site), `EVT-` and `EVS-` (events).

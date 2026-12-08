@@ -42,6 +42,8 @@
       $("#hi").textContent = "Hello " + r.volunteer + (r.tasks.length ? "" : ". No tasks assigned yet.");
       $("#loc").style.display = r.can_share_location ? "" : "none";
       $("#list").innerHTML = r.tasks.map(card).join("");
+      var want = new URLSearchParams(location.search).get("task"), el = want && document.querySelector('[data-n="' + want + '"]');
+      if (el) { el.scrollIntoView({ block: "center" }); el.style.outline = "3px solid #1f3d36"; }
     }).catch(function (e) { $("#hi").textContent = e.message; });
   }
   $("#loc").onclick = function () {

@@ -29,7 +29,7 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 |---|---|
 | `/hasiru-ratha` | The public home page (a Frappe Web Page made of "HR Block ..." sections) |
 | `/trees` | Map of every planting spot. No volunteer details are shown |
-| `/all-trees` | **Every tree in a list**, for any signed-in person: how many trees there are, how many are looked after, filters by zone, a *Report a problem* button on every tree, and *Volunteer for it* on trees with no caretaker. Citizens see only whether a tree has a caretaker |
+| `/all-trees` | **Every tree in a list**, for any signed-in person: how many trees there are, how many are looked after, filters by zone, a *Details* panel on every tree (photo, GPS with a map and directions link, status, who looks after it, open problems, recent care), a *Report a problem* button, and *Volunteer for it* on trees with no caretaker. A volunteer can **log care** (activity, hours, photo) on a tree they look after and it goes straight to the admin. Citizens see only whether a tree has a caretaker |
 | `/plant`, `/report` | Guided "plant a tree" and "report a tree" flows (photo, location, a few questions) |
 | `/plant-a-tree/new`, `/report-a-tree/new` | The same actions as Frappe Web Forms |
 | `/request`, `/my-requests` | Raise a "new location" or "maintenance" request and follow it |
@@ -54,7 +54,7 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | **Console** (`/app/hr-console`) | Plant a sapling, report a tree, plan a visit, assign volunteers, review duplicates, see citizen submissions and volunteer tasks. Every action needs a photo and a place on the map |
 | **Kanban boards** | One board per status-based DocType (reports, requests, applications, visits ...) |
 | **Number Cards and charts** | Trees planted, open reports, pending volunteer applications, volunteer hours ... |
-| **Approve / Reject** | On the *HR Application* and *HR Volunteer Request* forms |
+| **Approve / Reject** | On the *HR Application* form (volunteer applications, tree requests, visit requests) |
 
 ---
 
@@ -95,13 +95,13 @@ The status goes back to the citizen automatically, so `/my-status` and `/my-repo
 
 ## 4. Where the data lives (DocTypes)
 
-29 DocTypes, all in the module **Hasiruratha** (`hasiruratha/hasiruratha/doctype/`). Full table: [`docs/DOCTYPES.md`](docs/DOCTYPES.md).
+28 DocTypes, all in the module **Hasiruratha** (`hasiruratha/hasiruratha/doctype/`). Full table: [`docs/DOCTYPES.md`](docs/DOCTYPES.md).
 
 | Group | DocTypes |
 |---|---|
 | **Places** | HR Zone, HR Area, HR Road, HR Landmark, HR Route, HR Site (spot or stretch), HR Tree, HR Species |
 | **Care of trees** | HR Tree Report, HR Visit, HR Care Log, HR Condition |
-| **Volunteers** | HR Volunteer, HR Application, HR Volunteer Task (and HR Volunteer Request, retired, see docs/DOCTYPES.md) |
+| **Volunteers** | HR Volunteer, HR Application, HR Volunteer Task |
 | **Citizen submissions** | HR Citizen Planting, HR Citizen Report, HR Request |
 | **Duplicates** | HR Duplicate Report, HR Deleted Site |
 | **Community and website** | HR Event, HR Event Subscription, HR Diary Entry, HR Internship Application, HR Milestone, HR Gallery Image, Hasiruratha Settings |
@@ -115,9 +115,9 @@ The status goes back to the citizen automatically, so `/my-status` and `/my-repo
 hasiruratha/                       <- the Frappe app package
   hooks.py, modules.txt            app wiring (roles, doc events, website include, jinja helpers)
   hasiruratha/                     the module
-    doctype/                       the 29 DocTypes (json + python + js)
+    doctype/                       the 28 DocTypes (json + python + js)
     page/hr_console/               the admin Console (hr_console.py/js) and volunteer tasks (hr_volunteers.py)
-    web_form/                      plant-a-tree, report-a-tree, become-a-volunteer
+    web_form/                      plant-a-tree, report-a-tree
     web_template/                  HR Navbar, Hero, Impact, Footer ... (website building blocks)
     number_card/, dashboard*/      Desk number cards and charts
   www/                             website pages (/trees, /request, /my-tasks, /volunteer-login ...)

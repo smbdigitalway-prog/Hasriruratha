@@ -1,0 +1,38 @@
+{% extends "templates/web.html" %}
+{% block title %}QR label · Hasiru Ratha{% endblock %}
+{% block style %}
+<style>
+.hr-record-qr{max-width:520px;margin:0 auto;padding:16px}
+.hr-qr-label{border:2px dashed #7a9a83;border-radius:14px;padding:20px;text-align:center;background:#fff}
+.hr-qr-label h1{font-size:20px;margin-bottom:4px}
+.hr-qr-label small{color:#555}
+.hr-qr-box{display:flex;justify-content:center;margin:14px 0}
+@media print{.nop,.web-footer,.navbar{display:none!important}.hr-qr-label{border-color:#000}}
+</style>
+{% endblock %}
+{% block page_content %}
+<div class="hr-record-qr">
+	{% if not found %}
+		<div class="hr-qr-label"><h1>QR label not available</h1><p>Choose a valid record to print its QR label.</p></div>
+	{% else %}
+		<div class="hr-qr-label">
+			<h1>{{ heading }}</h1>
+			<small>{{ doctype }} · {{ record_name }}</small>
+			<div class="hr-qr-box" data-qr="{{ qr_url | urlencode }}"></div>
+			<small>Scan to open this record</small>
+		</div>
+		<div class="nop" style="text-align:center;margin-top:14px">
+			<button class="btn btn-primary" onclick="window.print()">Print label</button>
+			<a class="btn btn-default" href="{{ qr_url }}">Open record</a>
+		</div>
+	{% endif %}
+</div>
+{% endblock %}
+{% block script %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+document.querySelectorAll(".hr-qr-box[data-qr]").forEach(function(el) {
+	new QRCode(el, { text: decodeURIComponent(el.dataset.qr), width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+});
+</script>
+{% endblock %}

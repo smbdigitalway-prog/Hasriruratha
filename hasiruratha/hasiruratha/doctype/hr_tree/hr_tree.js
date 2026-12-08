@@ -83,3 +83,15 @@ function hr_tag_gps(frm) {
 	}, () => finish(), { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
 	setTimeout(finish, 15000);
 }
+
+
+frappe.ui.form.on("HR Tree", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		frm.add_custom_button(__("QR code"), () => hr_open_qr("HR Tree", frm.doc.name), __("Actions"));
+	},
+});
+
+function hr_open_qr(doctype, name) {
+	window.open("/record-qr?doctype=" + encodeURIComponent(doctype) + "&name=" + encodeURIComponent(name), "_blank");
+}

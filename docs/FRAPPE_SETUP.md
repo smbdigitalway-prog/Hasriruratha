@@ -3,18 +3,17 @@
 ## 1. Deploy
 1. Push the repo, update the app on Frappe Cloud, run **Migrate** (creates the HR Citizen role, 3 new DocTypes, 3 Web Forms, new fields).
 2. Search **Email Account** -> add an outgoing account (needed for the volunteer verification code).
-3. Search **Web Form** -> check `plant-a-tree`, `report-a-tree`, `become-a-volunteer` exist and are **Published**.
+3. Search **Web Form** -> check `plant-a-tree` and `report-a-tree` exist and are **Published**.
    If any is missing or its script does not run, create it by hand (Web Form > New): pick the DocType, tick *Login Required*, *Allow Multiple*, *Show List*, add the fields below, and paste the script from `hasiruratha/web_form/<name>/<name>.js` into **Client Script**.
 
 | Web Form | DocType | Fields to show |
 |---|---|---|
 | plant-a-tree | HR Citizen Planting | photo, tree_type, location, area, road, latitude, longitude, address, existing_site, different_spot, willing_to_volunteer |
 | report-a-tree | HR Citizen Report | photo, issue_type, location, area, road, latitude, longitude, address, notes |
-| become-a-volunteer | HR Volunteer Request | full_name, mobile, email, verification_code, address, road, area, pincode, zone, tree_preference, reason (all mandatory except the last two) |
 
 ## 2. Citizen side (all Frappe website pages and Web Forms)
 * `/citizen-login` name + mobile number or email, no code -> `/citizen-home` dashboard (numbers, charts, zones, volunteer names only)
-* `/plant-a-tree/new`, `/report-a-tree/new`, `/become-a-volunteer/new`
+* `/plant-a-tree/new`, `/report-a-tree/new` (volunteers join at `/volunteer-signup`)
 * `/my-status` thank-you, trees, reports with progress, volunteer application
 * Share `/citizen-login` as the link or QR code. To make the site root open it: Website Settings > Home Page = `citizen-login`.
 

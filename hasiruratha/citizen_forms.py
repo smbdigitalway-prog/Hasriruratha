@@ -7,7 +7,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import flt, get_fullname, getdate, today
+from frappe.utils import flt
 
 from hasiruratha import citizen_api as ca
 
@@ -96,20 +96,6 @@ def before_volunteer(doc):
 	ca.check_email_code(doc.owner, doc.email, doc.verification_code)
 	doc.email_verified = 1
 	doc.verification_code = ""
-
-
-def after_volunteer(doc):
-	r = ca.apply_core(doc.owner, (doc.email or "").lower(), doc.area, doc.reason or doc.tree_preference,
-	                  profile={"full_name": doc.full_name, "mobile": doc.mobile, "address": doc.address,
-	                           "road": doc.road, "pincode": doc.pincode, "zone": doc.zone})
-	doc.db_set({"volunteer": r.get("volunteer"), "application": r.get("application"),
-	            "status": "Approved" if r.get("already") else "Pending"}, update_modified=False)
-
-
-def sync_application_status(doc, method=None):
-	for name in frappe.get_all("HR Volunteer Request", {"application": doc.name}, pluck="name"):
-		st = "Approved" if doc.status in ("Approved", "Assigned", "Completed") else "Rejected" if doc.status == "Rejected" else "Pending"
-		frappe.db.set_value("HR Volunteer Request", name, "status", st)
 
 
 # ───────────── admin fixes the zone on a submission ─────────────

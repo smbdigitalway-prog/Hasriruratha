@@ -24,4 +24,5 @@ def get_context(context):
 		r["step"] = STEPS.index(r["status"]) if r["status"] in STEPS else -1
 	context.steps = STEP_LABELS
 	context.resolved = len([r for r in s["reports"] if r["status"] == "Resolved"])
-	context.requests = frappe.get_all("HR Volunteer Request", {"owner": frappe.session.user}, ["name", "status", "creation"], order_by="creation desc")
+	vol = frappe.db.get_value("HR Volunteer", {"user": frappe.session.user}, "name")
+	context.requests = frappe.get_all("HR Application", {"volunteer": vol, "application_type": "Volunteer Application"}, ["name", "status", "creation"], order_by="creation desc") if vol else []

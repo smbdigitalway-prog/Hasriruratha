@@ -57,7 +57,7 @@ BLOCKS = {
 FORM_FOR = {
 	"plant": ("HR Citizen Planting", "/plant-a-tree"),
 	"report": ("HR Citizen Report", "/report-a-tree"),
-	"volunteer": ("HR Volunteer Request", "/become-a-volunteer"),
+	"volunteer": ("HR Volunteer", "/volunteer-signup"),
 	"intern": ("HR Internship Application", "/internship"),
 }
 

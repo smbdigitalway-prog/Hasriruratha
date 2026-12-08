@@ -6,14 +6,14 @@
 	const stat = (n, label) => `<div class="stat"><b>${n}</b><span>${label}</span></div>`;
 	const row = (t) => {
 		const place = HR.esc([t.road, t.area].filter(Boolean).join(", "));
-		const care = isVol ? (t.free ? "no caretaker yet" : "looked after by " + HR.esc(t.caretaker || "a volunteer")) : (t.free ? "needs a caretaker" : "has a caretaker");
+		const care = isVol ? (t.free ? "no caretaker yet" : "looked after by <b>" + HR.esc(t.caretaker || "a volunteer") + "</b>") : (t.free ? "needs a caretaker" : "has a caretaker");
 		const rep = `<a class="vbtn out" href="/report?tree=${encodeURIComponent(t.tree)}">Report a problem</a>`;
 		const main = t.mine ? '<span class="tag">Yours</span>'
 			: isVol ? (t.asked ? '<span class="tag">Requested</span>' : `<button type="button" class="vbtn" data-tree="${HR.esc(t.tree)}">I can look after this</button>`)
 			: (t.free ? '<a class="vbtn" href="/volunteer-signup">Volunteer for it</a>' : "");
 		return `<div class="row"><div><b>${HR.esc(t.tree)}</b>${t.species ? " · " + HR.esc(t.species) : ""}
 			<small>${place}${t.zone ? " · " + HR.esc(t.zone) : ""}${t.last_watered ? " · last watered " + HR.esc(t.last_watered) : " · not watered yet"}${t.cond ? " · " + HR.esc(t.cond) : ""} · ${care}</small></div>
-			<div class="acts">${main}${rep}</div></div>`;
+			<div class="acts">${main}<button type="button" class="vbtn out" data-detail="${HR.esc(t.tree)}">Details</button>${rep}</div></div>`;
 	};
 	async function load(reset) {
 		if (reset) { start = 0; list.innerHTML = ""; }
@@ -31,6 +31,47 @@
 		try { await HR.call("hasiruratha.volunteer_home.request_tree", { tree: b.dataset.tree, free }, true); b.outerHTML = '<span class="tag">Requested</span>'; }
 		catch (err) { alert(err.message); b.disabled = false; }
 	});
+	const panel = (d) => {
+		const gps = d.lat ? `<a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=19/${d.lat}/${d.lng}" target="_blank" rel="noopener">${Number(d.lat).toFixed(5)}, ${Number(d.lng).toFixed(5)}</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}" target="_blank" rel="noopener">Directions</a>` : "Not recorded yet";
+		const who = d.is_volunteer ? (d.has_caretaker ? "<b>" + HR.esc(d.caretaker || "a volunteer") + "</b>" : "No one yet") : (d.has_caretaker ? "A volunteer" : "No one yet");
+		const probs = d.reports.map((r) => `<div class="row"><div><b>${HR.esc(r.issue_type || "Problem")}</b> · ${HR.esc(r.day)}<small>${HR.esc(r.description)}${r.assigned_volunteer_name ? " · with " + HR.esc(r.assigned_volunteer_name) : ""}</small></div><span class="tag">${HR.esc(r.status)}</span></div>`).join("") || '<div class="none">No open problems on this tree.</div>';
+		const recent = d.care.map((c) => `<div class="row"><div><b>${HR.esc(c.who)}</b> ${HR.esc(c.activity)}<small>${HR.esc(c.day)}</small></div></div>`).join("");
+		const acts = d.activities.map((a) => `<option>${HR.esc(a)}</option>`).join("");
+		const logForm = d.mine ? `<h4>Log care you did on this tree</h4>
+			<div class="lc"><select class="lc-act">${acts}</select><input class="lc-hrs" type="number" min="0" step="0.25" placeholder="Hours (optional)">
+			<input class="lc-note" placeholder="Note (optional)"><input class="lc-photo" type="file" accept="image/*"></div>
+			<div class="links"><button type="button" class="vbtn lc-go">Submit to the admin</button></div><div class="lc-msg none"></div>` : "";
+		const ask = (!d.mine && d.is_volunteer && !d.asked) ? `<button type="button" class="vbtn" data-tree="${HR.esc(d.tree)}">I can look after this</button>` : (d.asked ? '<span class="tag">Requested</span>' : (!d.is_volunteer && !d.has_caretaker ? '<a class="vbtn" href="/volunteer-signup">Volunteer for it</a>' : ""));
+		return `<div class="dgrid">${d.photo ? `<img class="dimg" src="${HR.esc(d.photo)}" alt="Photo of tree ${HR.esc(d.tree)}" loading="lazy">` : '<div class="dimg none">No photo yet</div>'}
+			<div class="facts"><div><span>Species</span>${HR.esc(d.species || "Not known yet")}</div><div><span>Status</span>${HR.esc(d.status || "")} · ${HR.esc(d.condition || "Unknown")}</div>
+			<div><span>Planted</span>${HR.esc(d.planted || "Not recorded")}${d.planting_type ? " (" + HR.esc(d.planting_type) + ")" : ""}</div><div><span>Last watered</span>${HR.esc(d.watered || "Not recorded yet")}</div>
+			<div><span>Guard / pole</span>${HR.esc(d.guard || "Unknown")} / ${HR.esc(d.pole || "Unknown")}</div><div><span>Place</span>${HR.esc(d.place)}${d.site_type ? " · " + HR.esc(d.site_type) : ""}</div>
+			<div><span>GPS location</span>${gps}</div><div><span>Looked after by</span>${who}</div></div></div>
+			<h4>Problems reported on this tree</h4>${probs}${recent ? "<h4>Recent care</h4>" + recent : ""}
+			<div class="links">${ask}<a class="vbtn out" href="/report?tree=${encodeURIComponent(d.tree)}">Report a problem</a></div>${logForm}`;
+	};
+	list.addEventListener("click", async (e) => {
+		const b = e.target.closest("[data-detail]"); if (!b) return;
+		const row = b.closest(".row"), open = row.nextElementSibling && row.nextElementSibling.classList.contains("dwrap") ? row.nextElementSibling : null;
+		list.querySelectorAll(".dwrap").forEach((x) => { if (x !== open) x.remove(); });
+		if (open) return open.remove();
+		const box = document.createElement("div"); box.className = "dwrap"; box.dataset.tree = b.dataset.detail; box.innerHTML = '<div class="none">Loading…</div>';
+		row.after(box);
+		try { box.innerHTML = panel(await HR.call("hasiruratha.tree_hub.detail", { tree: b.dataset.detail })); box.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+		catch (err) { box.innerHTML = '<div class="none">' + HR.esc(err.message) + "</div>"; }
+	});
+	list.addEventListener("click", async (e) => {
+		const b = e.target.closest(".lc-go"); if (!b) return;
+		const box = b.closest(".dwrap"), msg = box.querySelector(".lc-msg"), f = box.querySelector(".lc-photo").files[0];
+		b.disabled = true; msg.className = "lc-msg none"; msg.textContent = "Sending…";
+		try {
+			const photo = f ? (await HR.uploadPhoto(f)).url : "";
+			await HR.call("hasiruratha.care_api.log", { trees: JSON.stringify([box.dataset.tree]), activity: box.querySelector(".lc-act").value,
+				hours: box.querySelector(".lc-hrs").value, notes: box.querySelector(".lc-note").value, photo_url: photo }, true);
+			msg.textContent = "Submitted. The admin can see it now. Thank you!";
+		} catch (err) { msg.textContent = err.message; }
+		b.disabled = false;
+	});
 	$("#t-more").onclick = (e) => { e.preventDefault(); load(false); };
 	["#t-zone", "#t-free", "#t-mine"].forEach((s) => $(s).onchange = () => load(true));
 	let tm; $("#t-q").oninput = () => { clearTimeout(tm); tm = setTimeout(() => load(true), 350); };
@@ -40,6 +81,8 @@
 		if (s.is_volunteer) $("#t-mine-wrap").style.display = "";
 		s.zones.forEach((x) => $("#t-zone").insertAdjacentHTML("beforeend", `<option value="${HR.esc(x.id)}">${HR.esc(x.name)} (${x.trees} trees, ${x.without_caretaker} need a caretaker)</option>`));
 	}).catch(() => {});
-	load(true).catch((e) => { list.innerHTML = '<div class="none">' + HR.esc(e.message) + "</div>"; });
+	const want = new URLSearchParams(location.search).get("tree");
+	if (want) $("#t-q").value = want;
+	load(true).then(() => { if (want) { const d = list.querySelector('[data-detail="' + CSS.escape(want) + '"]'); if (d) d.click(); } }).catch((e) => { list.innerHTML = '<div class="none">' + HR.esc(e.message) + "</div>"; });
 })();
 </script>

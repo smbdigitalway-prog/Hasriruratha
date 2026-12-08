@@ -24,10 +24,18 @@
 		<a class="out" href="/my-tasks">{{ _("My tasks") }}</a><a class="out" href="/trees">{{ _("Trees map") }}</a>
 	</div>
 
+	<details class="row" style="display:block"><summary><b>{{ _("How do I send something to the admin?") }}</b></summary>
+		<ol style="margin:10px 0 0 18px">
+			<li>{{ _("A task from the admin: tap Submit update on the task, choose the status (accepted, on the way, done), add a photo as proof and send. The admin sees it at once.") }}</li>
+			<li>{{ _("Care you did on your tree (watering, guard, pruning): tap Details and log care on the tree, add hours and a photo, and submit.") }}</li>
+			<li>{{ _("A problem on any tree: tap Report a problem and send a photo and the place.") }}</li>
+			<li>{{ _("Want a tree or a visit? Ask for it under Find more trees, or tap I am available on a visit. The admin accepts it.") }}</li>
+		</ol></details>
+
 	<h2>{{ _("Trees I look after") }}</h2>
 	{% for t in trees %}
 	<div class="row"><div><b>{{ t.name|e }}</b>{% if t.species %} · {{ t.species|e }}{% endif %}<small>{{ t.where|e }}{% if t.watered %} · {{ _("last watered") }} {{ t.watered }}{% else %} · {{ _("not watered yet") }}{% endif %}</small></div>
-		<div class="acts"><span class="tag">{{ (t.cond or "")|e }}</span><a class="vbtn out" href="/report?tree={{ t.name|urlencode }}">{{ _("Report a problem") }}</a></div></div>
+		<div class="acts"><span class="tag">{{ (t.cond or "")|e }}</span><a class="vbtn" href="/all-trees?tree={{ t.name|urlencode }}">{{ _("Details and log care") }}</a><a class="vbtn out" href="/report?tree={{ t.name|urlencode }}">{{ _("Report a problem") }}</a></div></div>
 	{% else %}<div class="none">{{ _("No trees yet. Choose some in “Find more trees to look after” and the admin will accept your request.") }}</div>{% endfor %}
 
 	<h2>{{ _("Trees and visits I asked for") }}</h2>
@@ -47,7 +55,7 @@
 
 	<h2>{{ _("Tasks from the admin") }}</h2>
 	{% for t in tasks %}
-	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b> <span class="tag">{{ t.task_type|e }}</span><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><span class="tag">{{ t.status|e }}</span></div>
+	<div class="row"><div><b>{{ (t.title or t.task_type)|e }}</b> <span class="tag">{{ t.task_type|e }}</span><small>{{ t.when }}{% if t.when and t.where %} · {% endif %}{{ t.where|e }}</small></div><div class="acts"><span class="tag">{{ t.status|e }}</span><a class="vbtn{% if not t.open %} out{% endif %}" href="/my-tasks?task={{ t.name|urlencode }}">{% if t.open %}{{ _("Submit update") }}{% else %}{{ _("View") }}{% endif %}</a></div></div>
 	{% else %}<div class="none">{{ _("No tasks yet. When the admin gives you one, it appears here.") }}</div>{% endfor %}
 	{% if tasks %}<div class="links"><a class="out" href="/my-tasks">{{ _("Open a task to see the place, update its status and upload your photo as proof") }}</a></div>{% endif %}
 

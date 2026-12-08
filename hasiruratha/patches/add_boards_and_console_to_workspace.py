@@ -40,8 +40,7 @@ def execute():
 	add("Console", "Delete duplicates", type="DocType", link_to="HR Duplicate Report", doc_view="List", color="Red",
 	    stats_filter=json.dumps({"status": "Pending Review"}))
 	for dt, label, color in (("HR Diary Entry", "Green Diary", "Green"), ("HR Internship Application", "Internship Applications", "Blue"),
-	                         ("HR Citizen Planting", "Citizen Plantings", "Green"), ("HR Citizen Report", "Citizen Reports", "Orange"),
-	                         ("HR Volunteer Request", "Volunteer Requests", "Blue")):
+	                         ("HR Citizen Planting", "Citizen Plantings", "Green"), ("HR Citizen Report", "Citizen Reports", "Orange")):
 		if frappe.db.exists("DocType", dt) and not any(s.link_to == dt for s in ws.shortcuts):
 			add("Lists", label, type="DocType", link_to=dt, doc_view="List", color=color)
 	for dt, c in BOARDS.items():

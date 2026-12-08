@@ -64,7 +64,7 @@
    "fieldtype": "Data",
    "label": "Volunteer button url",
    "reqd": 0,
-   "default": "/become-a-volunteer"
+   "default": "/volunteer-signup"
   },
   {
    "fieldname": "volunteer_image",

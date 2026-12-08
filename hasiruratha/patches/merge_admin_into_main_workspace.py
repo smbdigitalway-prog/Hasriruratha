@@ -28,7 +28,6 @@ SHORTCUTS = [
 		("Requests", dict(type="DocType", link_to="HR Request", doc_view="List", color="Blue")),
 		("Citizen Plantings", dict(type="DocType", link_to="HR Citizen Planting", doc_view="List", color="Green")),
 		("Citizen Reports", dict(type="DocType", link_to="HR Citizen Report", doc_view="List", color="Orange")),
-		("Volunteer Requests", dict(type="DocType", link_to="HR Volunteer Request", doc_view="List", color="Blue")),
 		("Tree Reports", dict(type="DocType", link_to="HR Tree Report", doc_view="List", color="Orange")),
 		("Volunteer Applications", dict(type="DocType", link_to="HR Application", doc_view="List", color="Blue")),
 		("Events", dict(type="DocType", link_to="HR Event", doc_view="List", color="Green")),

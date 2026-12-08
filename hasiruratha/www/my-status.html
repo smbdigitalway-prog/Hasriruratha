@@ -34,6 +34,6 @@
 	<h4 class="mt-4">Volunteering</h4>
 	{% if s.volunteer and s.volunteer.active %}<p>You are a volunteer. Thank you! 💚</p>
 	{% elif requests %}{% for q in requests %}<p>Application sent on {{ q.creation.strftime("%d %b %Y") }}: <span class="badge badge-light border">{{ q.status | e }}</span></p>{% endfor %}
-	{% else %}<p class="text-muted"><a href="/become-a-volunteer/new">Become a volunteer</a></p>{% endif %}
+	{% else %}<p class="text-muted"><a href="/volunteer-signup">Become a volunteer</a></p>{% endif %}
 </div>
 {% endblock %}
