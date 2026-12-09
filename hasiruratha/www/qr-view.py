@@ -47,6 +47,11 @@ def get_context(context):
 	context.qr_url = qr_view_url(doctype, name)
 	context.record_url = context.qr_url
 	context.is_admin = api._is_admin(frappe.session.user)
+	# admin scanning lives on /qr-admin (HR console side); this page is the citizen / volunteer view
+	if context.is_admin and not context.get("console_mode"):
+		frappe.local.flags.redirect_location = "/qr-admin?doctype=%s&name=%s" % (
+			frappe.utils.quote(doctype), frappe.utils.quote(name))
+		raise frappe.Redirect
 
 	if doctype == "HR Tree":
 		row = _get(doctype, name, [
@@ -170,7 +175,7 @@ def get_context(context):
 			context.restricted = True
 
 	if context.found:
-		context.status_panel = qr.panel(doctype, name)
+		context.status_panel = qr.panel(doctype, name, console=bool(context.get("console_mode")))
 		context.panel_data = {"doctype": doctype, "name": name}
 		context.is_guest = frappe.session.user == "Guest"
 		context.sign_in_url = "/volunteer-login?redirect-to=" + frappe.utils.quote("/qr-view?doctype=%s&name=%s" % (doctype, name))

@@ -92,7 +92,8 @@ FLOW = {
 		"title": "visit_id", "photo": "photo_url", "status": "status",
 		"admin_status": ["Planned", "Scheduled", "Completed"],
 		"volunteer": [],
-		"owner": ("visit", "volunteer"),  # matched through the volunteer's tasks / the team list		"work_done": True, "verify_to": "Completed", "reopen_to": "Planned",
+		"owner": ("visit", "volunteer"),  # matched through the volunteer's tasks / the team list
+		"work_done": True, "verify_to": "Completed", "reopen_to": "Planned",
 		"proof": "proof_photo", "note": "completion_note",
 	},
 }
@@ -102,6 +103,12 @@ FLOW = {
 def qr_view_url(doctype, name):
 	"""Stable, shareable URL for a record QR code."""
 	return "{base}/qr-view?doctype={dt}&name={name}".format(
+		base=frappe.utils.get_url().rstrip("/"), dt=quote(doctype or ""), name=quote(name or ""))
+
+
+def qr_admin_url(doctype, name):
+	"""Admin scan page (HR console side): status, verify, send back."""
+	return "{base}/qr-admin?doctype={dt}&name={name}".format(
 		base=frappe.utils.get_url().rstrip("/"), dt=quote(doctype or ""), name=quote(name or ""))
 
 
@@ -177,8 +184,9 @@ def _awaiting(doctype, doc):
 	return False
 
 
-def panel(doctype, name):
-	"""Everything the QR page needs to show the status box for the person who scanned it."""
+def panel(doctype, name, console=False):
+	"""Everything the QR page needs to show the status box for the person who scanned it.
+	console=True only on the admin page (/qr-admin); the public /qr-view page never shows admin controls."""
 	cfg = FLOW.get(doctype) or {}
 	out = {"has_status": bool(cfg.get("status")), "mode": "view", "status": "", "choices": [], "awaiting": False,
 	       "verified": False, "verified_by": "", "verified_on": "", "work_done_by": "", "work_done_on": "",
@@ -199,6 +207,8 @@ def panel(doctype, name):
 	if user == "Guest" or not api._is_member(user):
 		return out
 	if api._is_admin(user):
+		if not console:
+			return out
 		out["mode"] = "admin"
 		out["choices"] = _admin_statuses(doctype)
 		out["can_verify"] = bool(cfg.get("verify_to")) and out["awaiting"]

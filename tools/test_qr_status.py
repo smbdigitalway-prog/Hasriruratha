@@ -27,7 +27,7 @@ def run():
 	task = frappe.get_doc({"doctype": "HR Volunteer Task", "task_type": "Tree care", "title": "QR test task",
 	                       "volunteer_id": vol.name, "volunteer_name": vol.volunteer_name, "status": "Assigned"}).insert(ignore_permissions=True)
 	try:
-		p = qr.panel("HR Volunteer Task", task.name)
+		p = qr.panel("HR Volunteer Task", task.name, console=True)
 		check("admin sees admin panel", p["mode"] == "admin" and "Done" in p["choices"])
 		check("not awaiting yet", not p["awaiting"])
 

@@ -12,8 +12,20 @@
 {% endblock %}
 {% block page_content %}
 <div class="hr-record-qr">
-	{% if not found %}
-		<div class="hr-qr-label"><h1>QR label not available</h1><p>{{ reason or "Choose a valid record to print its QR label." }}</p></div>
+	{% if not qr_ok %}
+		<div class="hr-qr-label">
+			<h1>QR label not available</h1>
+			<p>{{ reason or "The QR page could not load this record." }}</p>
+			{% if show_picker %}
+			<form method="get" action="/record-qr" style="margin-top:12px;text-align:left">
+				<label for="hrDt"><b>Record type</b></label>
+				<select id="hrDt" name="doctype" class="form-control">{% for d in doctype_choices %}<option>{{ d }}</option>{% endfor %}</select>
+				<label for="hrNm" style="margin-top:8px"><b>Record ID</b></label>
+				<input id="hrNm" name="name" class="form-control" placeholder="e.g. a tree ID, visit ID or report ID" required>
+				<button class="btn btn-primary" style="margin-top:10px" type="submit">Show QR label</button>
+			</form>
+			{% endif %}
+		</div>
 	{% else %}
 		<div class="hr-qr-label">
 			<h1>{{ heading }}</h1>
