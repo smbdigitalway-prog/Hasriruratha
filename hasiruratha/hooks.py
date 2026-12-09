@@ -31,6 +31,17 @@ doc_events = {
 	"HR Volunteer": {"after_insert": "hasiruratha.website.bust_numbers", "on_update": "hasiruratha.website.bust_numbers", "on_trash": "hasiruratha.website.bust_numbers"},
 }
 
+# QR code button on every form that has a QR page
+doctype_js = {
+	"HR Volunteer Task": "public/js/hr_qr_button.js",
+	"HR Citizen Planting": "public/js/hr_qr_button.js",
+	"HR Care Log": "public/js/hr_qr_button.js",
+	"HR Volunteer": "public/js/hr_qr_button.js",
+	"HR Request": "public/js/hr_qr_button.js",
+	"HR Citizen Report": "public/js/hr_qr_button.js",
+	"HR Site": "public/js/hr_qr_button.js",
+}
+
 # Website (design handoff v1): the HR … Web Templates share one stylesheet and a few data helpers
 web_include_css = ["/assets/hasiruratha/css/hr_website.css"]
 

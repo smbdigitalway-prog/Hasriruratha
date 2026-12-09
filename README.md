@@ -56,6 +56,22 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 | **Number Cards and charts** | Trees planted, open reports, pending volunteer applications, volunteer hours ... |
 | **Approve / Reject** | On the *HR Application* form (volunteer applications, tree requests, visit requests) |
 
+
+## QR codes: open, update status, verify
+
+Every record that has a status has one QR code (Desk form -> Actions -> **QR code**, then Print label). The QR holds only a link
+(`/qr-view?doctype=...&name=...`), so it **never changes**: the page behind it always shows the live status.
+
+| Who scans | What they can do |
+|---|---|
+| Anyone | Tree, Visit and Tree Report pages: read only |
+| Volunteer (signed in) | On **their own** task / tree report / visit: update status, add a photo and note. Tasks: set *Done* (photo needed). Tree reports and visits: **I finished this** (photo needed) |
+| Admin | Change any status, or answer **Yes, it's done** / **Not done yet** when a volunteer has finished. *Yes* sets Resolved / Completed / verified; *Not done yet* sends it back and tells the volunteer |
+
+Records covered: HR Volunteer Task, HR Tree Report, HR Visit (volunteer + admin verify); HR Tree, HR Site, HR Citizen Planting, HR Request,
+HR Citizen Report (admin sets status); HR Volunteer and HR Care Log (QR opens the record, no status). Run `bench migrate` after updating
+(new fields: verified / verified by / verified on, work done, proof photo). Test: `tools/test_qr_status.py`.
+
 ---
 
 ## 2. Site, tree and zone: what is what

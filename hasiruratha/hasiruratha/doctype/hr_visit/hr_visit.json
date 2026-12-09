@@ -23,7 +23,16 @@
   "team",
   "willing_to_join",
   "notes",
-  "photo_url"
+  "photo_url",
+  "verify_section",
+  "work_done",
+  "work_done_by",
+  "work_done_on",
+  "proof_photo",
+  "completion_note",
+  "verified",
+  "verified_by",
+  "verified_on"
  ],
  "fields": [
   {
@@ -155,11 +164,68 @@
    "fieldname": "photo_url",
    "fieldtype": "Small Text",
    "label": "Photo URL"
+  },
+  {
+   "fieldname": "verify_section",
+   "fieldtype": "Section Break",
+   "label": "Completion and verification"
+  },
+  {
+   "fieldname": "work_done",
+   "fieldtype": "Check",
+   "label": "Volunteer says work is done",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "work_done_by",
+   "fieldtype": "Data",
+   "label": "Work done by",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "work_done_on",
+   "fieldtype": "Datetime",
+   "label": "Work done on",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "proof_photo",
+   "fieldtype": "Attach Image",
+   "label": "Proof photo"
+  },
+  {
+   "fieldname": "completion_note",
+   "fieldtype": "Small Text",
+   "label": "Completion note"
+  },
+  {
+   "fieldname": "verified",
+   "fieldtype": "Check",
+   "label": "Verified by admin",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "verified_by",
+   "fieldtype": "Data",
+   "label": "Verified by",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "verified_on",
+   "fieldtype": "Datetime",
+   "label": "Verified on",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-22 10:05:00.000000",
+ "modified": "2026-12-08 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Hasiruratha",
  "name": "HR Visit",

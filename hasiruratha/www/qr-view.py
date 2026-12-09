@@ -6,8 +6,8 @@ Tree, visit and tree-report QR codes are public. Task, volunteer, care-log and
 planting QR codes require a signed-in volunteer or admin.
 """
 import frappe
-from hasiruratha import api, web_context
-from hasiruratha.qr import PUBLIC_DOCTYPES, QR_DOCTYPES, qr_view_url
+from hasiruratha import api, qr, web_context
+from hasiruratha.qr import FLOW, PUBLIC_DOCTYPES, QR_DOCTYPES, qr_view_url
 
 no_cache = 1
 
@@ -79,7 +79,8 @@ def get_context(context):
 	elif doctype == "HR Visit":
 		row = _get(doctype, name, [
 			"visit_id", "site_id", "tree_id", "status", "planned_date", "planned_time",
-			"actual_date", "service_type", "condition", "notes", "photo_url", "team",
+			"actual_date", "service_type", "condition", "notes", "photo_url", "team", "proof_photo",
+			"completion_note",
 		])
 		if row:
 			site = _site(row.site_id)
@@ -99,7 +100,9 @@ def get_context(context):
 				["Team", row.team or ""],
 			]
 			context.photo = row.photo_url or ""
+			context.second_photo = row.proof_photo or ""
 			context.notes = row.notes or ""
+			context.resolution_notes = row.completion_note or ""
 			if row.tree_id:
 				context.tree_url = "/qr-view?doctype=HR%20Tree&name=%s" % frappe.utils.quote(row.tree_id)
 
@@ -134,20 +137,42 @@ def get_context(context):
 				context.map_url = "https://www.google.com/maps?q=%s,%s" % (row.gps_lat, row.gps_lng)
 
 	else:
-		# Restricted records: show a compact, permission-safe summary to volunteers/admins.
-		title_field = {
-			"HR Volunteer Task": "title",
-			"HR Volunteer": "volunteer_name",
-			"HR Care Log": "activity",
-			"HR Citizen Planting": "citizen_name",
-			"HR Site": "site_name",
-		}.get(doctype)
-		row = _get(doctype, name, [title_field] if title_field else [])
-		if row:
-			context.found = True
-			context.title = "%s %s" % (doctype.replace("HR ", ""), name)
-			context.heading = row.get(title_field) or name
+		# Restricted records. Admins see the useful fields; other signed-in members only a short summary,
+		# except a volunteer's own task and the spots (road / area are not personal).
+		cfg = FLOW[doctype]
+		fields = [cfg["title"]] + list(cfg.get("show", [])) + ([cfg["photo"]] if cfg.get("photo") else [])
+		row = frappe.get_doc(doctype, name)
+		own_task = doctype == "HR Volunteer Task" and qr._is_mine(doctype, row)
+		full = context.is_admin or own_task or doctype == "HR Site"
+		context.found = True
+		context.title = "%s %s" % (doctype.replace("HR ", ""), name)
+		context.heading = row.get(cfg["title"]) or name
+		if full:
+			meta = frappe.get_meta(doctype)
+			rows = [["Record ID", name]]
+			for f in cfg.get("show", []):
+				df = meta.get_field(f)
+				val = row.get(f)
+				if df and df.fieldtype == "Check":
+					val = "Yes" if val else "No"
+				rows.append([(df.label if df else f), str(val) if val not in (None, "") else ""])
+			context.details = rows
+			if cfg.get("photo"):
+				context.photo = row.get(cfg["photo"]) or ""
+			if doctype == "HR Volunteer Task":
+				context.second_photo = row.proof_photo or ""
+				context.notes = row.admin_note or ""
+				context.resolution_notes = row.volunteer_note or ""
+				if row.tree_id:
+					context.tree_url = "/qr-view?doctype=HR%20Tree&name=%s" % frappe.utils.quote(row.tree_id)
+		else:
 			context.details = [["Record ID", name]]
 			context.restricted = True
+
+	if context.found:
+		context.status_panel = qr.panel(doctype, name)
+		context.panel_data = {"doctype": doctype, "name": name}
+		context.is_guest = frappe.session.user == "Guest"
+		context.sign_in_url = "/volunteer-login?redirect-to=" + frappe.utils.quote("/qr-view?doctype=%s&name=%s" % (doctype, name))
 
 	return context

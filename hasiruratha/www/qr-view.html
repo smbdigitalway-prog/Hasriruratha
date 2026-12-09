@@ -10,6 +10,13 @@
 .hr-qr-table th{width:38%;color:#4b6054;font-weight:600}
 .hr-qr-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .hr-qr-box{display:flex;justify-content:center;margin:14px 0}
+.hr-st{margin:12px 0;padding:14px;border:1px solid #cfe0d3;border-radius:12px;background:#f5faf6}
+.hr-st h3{margin:0 0 6px;font-size:16px}
+.hr-pill{display:inline-block;padding:3px 12px;border-radius:14px;font-size:13px;font-weight:600;background:#eef2ee;color:#243b2c}
+.hr-pill.ok{background:#d9f2dc;color:#14532d}.hr-pill.wait{background:#fff1cc;color:#7a4b00}
+.hr-st select,.hr-st textarea,.hr-st input[type=file]{width:100%;margin:6px 0;padding:8px;border:1px solid #bbb;border-radius:8px;background:#fff}
+.hr-st .btn{margin:4px 6px 0 0}.hr-msg{margin-top:6px;font-size:13px}.hr-msg.err{color:#b42318}.hr-msg.good{color:#14532d}
+.hr-prev{max-width:150px;border-radius:8px;display:none;margin:4px 0}
 </style>
 {% endblock %}
 {% block page_content %}
@@ -26,6 +33,48 @@
 			<p><small>{{ doctype }} · {{ record_name }}</small></p>
 			{% if photo %}<img class="hr-qr-photo" src="{{ photo }}" alt="Record photo">{% endif %}
 			{% if second_photo %}<img class="hr-qr-photo" src="{{ second_photo }}" alt="Resolution photo">{% endif %}
+			{% if status_panel and status_panel.has_status %}
+			<div class="hr-st" id="hrSt">
+				<h3>Status</h3>
+				<span class="hr-pill {% if status_panel.verified %}ok{% elif status_panel.awaiting %}wait{% endif %}">{{ status_panel.status or "Not set" }}</span>
+				{% if status_panel.verified %}
+					<span class="hr-pill ok">Verified by admin{% if status_panel.verified_on %} · {{ status_panel.verified_on }}{% endif %}</span>
+				{% elif status_panel.awaiting %}
+					<span class="hr-pill wait">Waiting for admin to verify</span>
+					{% if status_panel.work_done_by %}<div><small>Finished by {{ status_panel.work_done_by }} {{ status_panel.work_done_on }}</small></div>{% endif %}
+				{% endif %}
+
+				{% if status_panel.mode == "admin" or status_panel.mode == "volunteer" %}
+					{% if status_panel.mode == "admin" and status_panel.can_verify %}
+					<div id="hrVerify" style="margin-top:10px"><b>Has the work been done?</b><br>
+						<textarea id="hrVnote" rows="2" placeholder="Note to the volunteer (optional)"></textarea>
+						<button class="btn btn-primary" data-verify="1">Yes, it's done</button>
+						<button class="btn btn-default" data-verify="0">Not done yet</button>
+					</div>
+					{% endif %}
+
+					{% if status_panel.choices and not (status_panel.mode == "volunteer" and status_panel.verified) %}
+					<div style="margin-top:10px"><label for="hrStatus"><b>Update status</b></label>
+						<select id="hrStatus">{% for c in status_panel.choices %}<option{% if c == status_panel.status %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+					</div>
+					{% endif %}
+
+					{% if status_panel.mode == "volunteer" and not status_panel.verified %}
+					<input type="file" id="hrPhoto" accept="image/*" capture="environment">
+					<img id="hrPrev" class="hr-prev" alt="">
+					<textarea id="hrNote" rows="2" placeholder="Note (optional)"></textarea>
+					{% endif %}
+
+					{% if status_panel.choices and not (status_panel.mode == "volunteer" and status_panel.verified) %}
+					<button class="btn btn-primary" id="hrSave">Save status</button>
+					{% endif %}
+					{% if status_panel.can_finish %}<button class="btn btn-success" id="hrFinish">I finished this</button>{% endif %}
+					<div class="hr-msg" id="hrMsg"></div>
+				{% elif is_guest %}
+					<p style="margin-top:10px"><a class="btn btn-default" href="{{ sign_in_url }}">Volunteer or admin? Sign in to update this</a></p>
+				{% endif %}
+			</div>
+			{% endif %}
 			<table class="hr-qr-table">
 				{% for label, value in details %}{% if value %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endif %}{% endfor %}
 			</table>
@@ -48,5 +97,39 @@
 document.querySelectorAll(".hr-qr-box[data-qr]").forEach(function(el) {
 	new QRCode(el, { text: decodeURIComponent(el.dataset.qr), width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M });
 });
+</script>
+<script>
+(function () {
+	var root = document.getElementById("hrSt"); if (!root) return;
+	var cfg = {{ panel_data | tojson }};
+	var $ = function (id) { return document.getElementById(id); };
+	var msg = function (t, ok) { var m = $("hrMsg") || root.appendChild(Object.assign(document.createElement("div"), { id: "hrMsg", className: "hr-msg" })); m.textContent = t; m.className = "hr-msg " + (ok ? "good" : "err"); };
+	function call(method, args) {
+		return fetch("/api/method/hasiruratha.qr." + method, { method: "POST", credentials: "same-origin",
+			headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token },
+			body: JSON.stringify(Object.assign({ doctype: cfg.doctype, name: cfg.name }, args)) })
+		.then(function (r) { return r.json().then(function (j) {
+			if (!r.ok) { var e = ""; try { e = JSON.parse(JSON.parse(j._server_messages)[0]).message; } catch (x) {} throw new Error((e || "Could not save").replace(/<[^>]+>/g, "")); }
+			return j.message; }); });
+	}
+	function shrink(file, cb) {
+		var img = new Image(), fr = new FileReader();
+		fr.onload = function () { img.onload = function () { var s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+			c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL("image/jpeg", 0.8)); }; img.src = fr.result; };
+		fr.readAsDataURL(file);
+	}
+	function withPhoto(fn) { var f = $("hrPhoto") && $("hrPhoto").files[0]; f ? shrink(f, fn) : fn(null); }
+	function done(btn) { return function () { location.reload(); }; }
+	function run(btn, p) { btn.disabled = true; msg("Saving...", true); p.then(function () { msg("Saved", true); setTimeout(function () { location.reload(); }, 500); })
+		.catch(function (e) { msg(e.message, false); btn.disabled = false; }); }
+	if ($("hrPhoto")) $("hrPhoto").onchange = function () { var f = this.files[0], p = $("hrPrev"); if (f) { p.src = URL.createObjectURL(f); p.style.display = "block"; } };
+	if ($("hrSave")) $("hrSave").onclick = function () { var b = this; withPhoto(function (photo) {
+		run(b, call("set_status", { status: $("hrStatus").value, note: $("hrNote") ? $("hrNote").value : ($("hrVnote") ? $("hrVnote").value : ""), photo: photo })); }); };
+	if ($("hrFinish")) $("hrFinish").onclick = function () { var b = this; withPhoto(function (photo) {
+		if (!photo) { msg("Take a photo as proof first.", false); return; }
+		run(b, call("finish_work", { note: $("hrNote") ? $("hrNote").value : "", photo: photo })); }); };
+	root.querySelectorAll("[data-verify]").forEach(function (b) { b.onclick = function () {
+		run(b, call("verify", { approve: b.dataset.verify, note: $("hrVnote").value })); }; });
+})();
 </script>
 {% endblock %}

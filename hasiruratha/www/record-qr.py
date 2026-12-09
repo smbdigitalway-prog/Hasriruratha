@@ -3,7 +3,7 @@
 """Printable QR label for a Hasiru Ratha record."""
 import frappe
 from hasiruratha import api, web_context
-from hasiruratha.qr import QR_DOCTYPES, qr_label_url, qr_view_url
+from hasiruratha.qr import FLOW, QR_DOCTYPES, qr_label_url, qr_view_url
 
 no_cache = 1
 
@@ -21,16 +21,7 @@ def get_context(context):
 	if doctype not in QR_DOCTYPES or not name or not frappe.db.exists(doctype, name):
 		return context
 
-	title_field = {
-		"HR Tree": "tree_id",
-		"HR Visit": "visit_id",
-		"HR Tree Report": "report_id",
-		"HR Volunteer Task": "title",
-		"HR Volunteer": "volunteer_name",
-		"HR Care Log": "activity",
-		"HR Citizen Planting": "citizen_name",
-		"HR Site": "site_name",
-	}.get(doctype)
+	title_field = FLOW.get(doctype, {}).get("title")
 
 	row = frappe.db.get_value(doctype, name, [title_field] if title_field else [], as_dict=True)
 	if not row:
