@@ -2,33 +2,36 @@
 # For license information, please see license.txt
 """Printable QR label for a Hasiru Ratha record."""
 import frappe
-from hasiruratha import api, web_context
-from hasiruratha.qr import FLOW, QR_DOCTYPES, qr_label_url, qr_view_url
+from hasiruratha import qr, web_context
+from hasiruratha.qr import FLOW, qr_label_url, qr_view_url
 
 no_cache = 1
 
 
 def get_context(context):
-	doctype = frappe.form_dict.get("doctype")
-	name = frappe.form_dict.get("name")
-	context.doctype = doctype
-	context.record_name = name
+	doctype, name, reason = qr.resolve_record()
+	context.rec_doctype = doctype or ""
+	context.rec_name = name or ""
 	context.found = False
+	context.reason = reason
 
-	web_context.require_member("/record-qr?doctype=%s&name=%s" % (doctype, name))
+	web_context.require_member("/record-qr?doctype=%s&name=%s" % (frappe.utils.quote(doctype or ""), frappe.utils.quote(name or "")))
 	web_context.base(context, "record-qr", "QR label")
 
-	if doctype not in QR_DOCTYPES or not name or not frappe.db.exists(doctype, name):
+	if reason:
 		return context
 
-	title_field = FLOW.get(doctype, {}).get("title")
-
-	row = frappe.db.get_value(doctype, name, [title_field] if title_field else [], as_dict=True)
-	if not row:
-		return context
+	# the heading is a nicety: the QR itself never depends on it
+	heading = name
+	try:
+		field = FLOW.get(doctype, {}).get("title")
+		if field:
+			heading = frappe.db.get_value(doctype, name, field) or name
+	except Exception:
+		frappe.log_error(title="Hasiru Ratha: QR label heading")
 
 	context.found = True
-	context.heading = row.get(title_field) or name
+	context.heading = heading
 	context.qr_url = qr_view_url(doctype, name)
 	context.print_url = qr_label_url(doctype, name)
 	return context

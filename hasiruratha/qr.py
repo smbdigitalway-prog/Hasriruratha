@@ -384,3 +384,38 @@ def verify(doctype, name, approve=1, note=None):
 	doc.save(ignore_permissions=True)
 	_tell_user(_volunteer_user(doctype, doc), doctype, name, msg + (": " + note if note and not cint(approve) else ""))
 	return {"success": True, "status": doc.get(cfg["status"]), "verified": cint(doc.get("verified"))}
+
+
+# ───────────────────────────── reading the link ─────────────────────────────
+def _param(key):
+	"""A query-string value, from form_dict or (as a fallback) the raw request."""
+	v = frappe.form_dict.get(key)
+	if not v and getattr(frappe, "request", None) is not None:
+		try:
+			v = frappe.request.args.get(key)
+		except Exception:
+			v = None
+	return (v or "").strip()
+
+
+def resolve_record():
+	"""(doctype, name, reason) from the page link. doctype/name are None when the link cannot be used;
+	reason says why, so the page can tell the person instead of a bare 'not available'."""
+	raw = _param("doctype")
+	name = _param("name")
+	doctype = next((d for d in QR_DOCTYPES if d.lower() == raw.lower().replace("_", " ")), None) if raw else None
+	if not raw:
+		return None, name, "The link has no record type."
+	if not doctype:
+		return None, name, "'%s' has no QR page." % raw
+	if not name:
+		return doctype, None, "The link has no record name."
+	if frappe.db.exists(doctype, name):
+		return doctype, name, ""
+	# the printed name may be the tree / visit / report ID rather than the internal name
+	title = FLOW.get(doctype, {}).get("title")
+	if title and frappe.get_meta(doctype).has_field(title):
+		hit = frappe.db.get_value(doctype, {title: name}, "name")
+		if hit:
+			return doctype, hit, ""
+	return doctype, name, "No %s named '%s' was found." % (doctype, name)

@@ -27,14 +27,14 @@ def _site(site_id):
 
 
 def get_context(context):
-	doctype = frappe.form_dict.get("doctype")
-	name = frappe.form_dict.get("name")
-	context.doctype = doctype
-	context.record_name = name
+	doctype, name, reason = qr.resolve_record()
+	context.rec_doctype = doctype or ""
+	context.record_name = name or ""
 	context.found = False
+	context.reason = reason
 	context.public_page = doctype in PUBLIC_DOCTYPES
 
-	if doctype not in QR_DOCTYPES or not name or not frappe.db.exists(doctype, name):
+	if reason:
 		return context
 
 	if doctype not in PUBLIC_DOCTYPES:

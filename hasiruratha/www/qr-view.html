@@ -24,13 +24,13 @@
 	{% if not found %}
 		<div class="hr-qr-card">
 			<h1>Record not available</h1>
-			<p>This QR code is invalid, or you do not have permission to open this record.</p>
+			<p>{{ reason or 'This QR code is invalid, or you do not have permission to open this record.' }}</p>
 			<p><a class="btn btn-primary" href="/trees">Open tree map</a></p>
 		</div>
 	{% else %}
 		<div class="hr-qr-card">
 			<h1>{{ heading }}</h1>
-			<p><small>{{ doctype }} · {{ record_name }}</small></p>
+			<p><small>{{ rec_doctype }} · {{ record_name }}</small></p>
 			{% if photo %}<img class="hr-qr-photo" src="{{ photo }}" alt="Record photo">{% endif %}
 			{% if second_photo %}<img class="hr-qr-photo" src="{{ second_photo }}" alt="Resolution photo">{% endif %}
 			{% if status_panel and status_panel.has_status %}

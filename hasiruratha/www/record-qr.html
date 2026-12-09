@@ -7,17 +7,17 @@
 .hr-qr-label h1{font-size:20px;margin-bottom:4px}
 .hr-qr-label small{color:#555}
 .hr-qr-box{display:flex;justify-content:center;margin:14px 0}
-@media print{.nop,.web-footer,.navbar{display:none!important}.hr-qr-label{border-color:#000}}
+@media print{body *{visibility:hidden!important}.hr-qr-label,.hr-qr-label *{visibility:visible!important}.hr-qr-label{position:absolute;left:0;top:0;width:100%;border:2px solid #000}.nop{display:none!important}@page{margin:12mm}}
 </style>
 {% endblock %}
 {% block page_content %}
 <div class="hr-record-qr">
 	{% if not found %}
-		<div class="hr-qr-label"><h1>QR label not available</h1><p>Choose a valid record to print its QR label.</p></div>
+		<div class="hr-qr-label"><h1>QR label not available</h1><p>{{ reason or "Choose a valid record to print its QR label." }}</p></div>
 	{% else %}
 		<div class="hr-qr-label">
 			<h1>{{ heading }}</h1>
-			<small>{{ doctype }} · {{ record_name }}</small>
+			<small>{{ rec_doctype }} · {{ rec_name }}</small>
 			<div class="hr-qr-box" data-qr="{{ qr_url | urlencode }}"></div>
 			<small>Scan to open this record</small>
 		</div>
