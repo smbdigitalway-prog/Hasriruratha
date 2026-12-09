@@ -20,7 +20,7 @@ def get_context(context):
 		frappe.local.flags.redirect_location = "/qr-view" + path[len("/qr-admin"):]
 		raise frappe.Redirect
 
-	spec = importlib.util.spec_from_file_location("hr_qr_view_page", os.path.join(os.path.dirname(__file__), "qr-view.py"))
+	spec = importlib.util.spec_from_file_location("hr_qr_view_page", os.path.join(os.path.dirname(__file__), "qr_view.py"))
 	mod = importlib.util.module_from_spec(spec)
 	spec.loader.exec_module(mod)
 	context.console_mode = 1

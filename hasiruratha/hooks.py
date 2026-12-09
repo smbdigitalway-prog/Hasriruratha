@@ -40,6 +40,8 @@ doctype_js = {
 	"HR Request": "public/js/hr_qr_button.js",
 	"HR Citizen Report": "public/js/hr_qr_button.js",
 	"HR Site": "public/js/hr_qr_button.js",
+	"HR Visit": "public/js/hr_qr_button.js",
+	"HR Tree": "public/js/hr_qr_button.js",
 }
 
 # Website (design handoff v1): the HR … Web Templates share one stylesheet and a few data helpers

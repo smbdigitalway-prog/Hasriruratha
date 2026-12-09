@@ -30,7 +30,7 @@
   function card(t) {
     var maps = t.latitude ? '<a target="_blank" href="https://www.google.com/maps?q=' + t.latitude + "," + t.longitude + '">Open map</a>' : "";
     var open = ["Assigned", "Accepted", "On the way"].indexOf(t.status) >= 0;
-    return '<div class="c" data-n="' + esc(t.name) + '"><b>' + esc(t.task_type) + '</b> <span class="st ' + esc(t.status) + '">' + esc(t.status) + "</span><br>" +
+    return '<div class="c" data-n="' + esc(t.name) + '"><b>' + esc(t.task_type) + '</b> <span class="st ' + esc(t.status) + '">' + esc(t.status) + "</span> <a href=\"/record-qr?doctype=HR%20Volunteer%20Task&name=" + encodeURIComponent(t.name) + "\" target=\"_blank\" style=\"font-size:12px\">QR</a><br>" +
       esc([t.road, t.area].filter(Boolean).join(", ")) + (t.scheduled_on ? " · " + esc(t.scheduled_on) : "") + (t.distance_km ? " · about " + t.distance_km + " km from you" : "") + " " + maps +
       (t.scheduled_time ? " " + esc(t.scheduled_time) : "") + (t.spot_photo ? '<img class="p" src="' + esc(t.spot_photo) + '">' : "") + (t.admin_note ? '<br><i>Team: ' + esc(t.admin_note) + "</i>" : "") + (t.proof_photo ? '<img class="p" src="' + esc(t.proof_photo) + '">' : "") +
       (open ? '<div style="margin-top:8px"><select class="s"><option>Accepted</option><option>On the way</option><option>Done</option><option>Could not complete</option><option>Declined</option></select>' +
