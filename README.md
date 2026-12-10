@@ -20,6 +20,8 @@ Citizens plant and report trees, volunteers look after them, and the admin team 
 
 **Sign in first.** Every visitor lands on `/citizen-login`, types a name and a mobile number or email, and then sees the site. The one-time code is only for volunteers. To open the website to everyone again, tick *Let visitors browse without signing in* in **Hasiruratha Settings**.
 
+**Photos are shrunk on upload** (long side 1600 px, quality 80), so storage stays small. See `docs/PHOTO_STORAGE.md`.
+
 **Safety of the no-code sign-in:** it can only open a plain citizen account, never an admin and never a volunteer. Anyone typing someone else's number gets that person's citizen account, so the citizen pages never show phone numbers or emails.
 
 **Home page numbers are live.** *Trees on our map, Trees cared for in the last 12 months, Waterings logged this year, Active volunteers* come straight from the records. A new tree, care log or volunteer updates them at once, and a page that is already open refreshes them every 30 seconds.
@@ -64,13 +66,19 @@ Every record that has a status has one QR code (Desk form -> Actions -> **QR cod
 
 | Who scans | What they can do |
 |---|---|
-| Anyone | Tree, Visit and Tree Report pages: read only |
+| Citizen (signed in) | Sees **only the things they made**: their own tree (tree ID, species, status), planting request, report or request, with photo and a progress bar. Read only. **Never** sees visits, tasks, care logs, volunteers or spots. A QR for someone else's record shows "belongs to someone else" |
+| Visitor (not signed in) | A tree's QR shows the short summary the public map already shows. Any other QR sends them to `/citizen-login` first, then back to the page |
 | Volunteer (signed in) | On **their own** task / tree report / visit: update status, add a photo and note. Tasks: set *Done* (photo needed). Tree reports and visits: **I finished this** (photo needed) |
 | Admin | Change any status, or answer **Yes, it's done** / **Not done yet** when a volunteer has finished. *Yes* sets Resolved / Completed / verified; *Not done yet* sends it back and tells the volunteer |
 
+**Where a citizen finds their QR codes:** every card on *My trees* (`/my-trees`), *My reports* (`/my-reports`), *My requests*
+(`/my-requests`) and *My status* (`/my-status`) shows a QR with the record's ID and **Open / Print QR** links. A planting request that has
+become a tree shows the **tree's** QR and tree ID. Citizens can print the label (`/record-qr`) of their own records only.
+Visits, tasks, care logs, volunteers and spots (HR Visit, HR Volunteer Task, HR Care Log, HR Volunteer, HR Site) are signed-in volunteer / admin only.
+
 Records covered: HR Volunteer Task, HR Tree Report, HR Visit (volunteer + admin verify); HR Tree, HR Site, HR Citizen Planting, HR Request,
 HR Citizen Report (admin sets status); HR Volunteer and HR Care Log (QR opens the record, no status). Run `bench migrate` after updating
-(new fields: verified / verified by / verified on, work done, proof photo). Test: `tools/test_qr_status.py`.
+(new fields: verified / verified by / verified on, work done, proof photo). Tests: `tools/test_qr_status.py`, `tools/test_citizen_qr.py`.
 
 ---
 
@@ -182,7 +190,8 @@ Phone GPS only works over HTTPS (or localhost).
 |---|---|
 | [`docs/FRAPPE_SETUP.md`](docs/FRAPPE_SETUP.md) | Setup steps on the site: Web Forms, roles, Email Account |
 | [`docs/DOCTYPES.md`](docs/DOCTYPES.md) | Every DocType: what it stores, who fills it, where it is used |
-| [`docs/REQUIREMENTS_STATUS.md`](docs/REQUIREMENTS_STATUS.md) | The 22 requirements from the review meetings and their status |
+| [`docs/REQUIREMENTS_STATUS.md`](docs/REQUIREMENTS_STATUS.md) | The 22 requirements from the review meetings, plus the 2 extra asks, and their status |
+| [`docs/PHOTO_STORAGE.md`](docs/PHOTO_STORAGE.md) | How photos are shrunk on upload, and how to put files on S3 |
 | [`docs/PROJECT_NOTES.md`](docs/PROJECT_NOTES.md) | Design decisions and the dated changelog |
 | `docs/archive/` | Older install and change notes, kept for history |
-| `tools/` | `smoke_test.py` (needs a running dev server), `test_console_evidence.py` (run in `bench console`), flow tests, and `e2e/` phone-size browser tests |
+| `tools/` | `smoke_test.py` (needs a running dev server), `test_photo_shrink.py` (photo shrinker, needs only Pillow), `test_console_evidence.py` (run in `bench console`), flow tests, and `e2e/` phone-size browser tests |

@@ -336,15 +336,19 @@ def my_status():
 	trees = frappe.get_all("HR Tree", {"owner": user},
 	                       ["tree_id", "species", "status", "condition", "photo_url", "date_planted", "site_id"],
 	                       order_by="creation desc", limit_page_length=50)
+	from hasiruratha import qr
+
 	for t in trees:
 		a = frappe.db.get_value("HR Site", t.site_id, ["area", "road"], as_dict=True) or {}
 		t["place"] = a.get("area") or a.get("road") or ""
 		t["date_planted"] = str(t.date_planted or "")
+		t.update(qr.citizen_qr("HR Tree", t.tree_id))
 	reports = frappe.get_all("HR Tree Report", {"owner": user},
 	                         ["report_id", "tree_id", "issue_type", "status", "reported_on", "assigned_volunteer_name",
 	                          "resolved_on", "photo_url"], order_by="creation desc", limit_page_length=50)
 	for r in reports:
 		r["reported_on"], r["resolved_on"] = str(r.reported_on or ""), str(r.resolved_on or "")
+		r.update(qr.citizen_qr("HR Tree Report", r.report_id))
 	vol = frappe.db.get_value("HR Volunteer", {"user": user}, ["name", "active"], as_dict=True)
 	app = None
 	if vol:

@@ -1,0 +1,41 @@
+{# Shared by the citizen pages (My trees, My reports, My status, My requests): a small QR for each record the citizen made.
+   The QR only holds the link to /qr-view, so it never changes; scanning it signs the citizen in and shows only their own record. #}
+<style>
+.hrq{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;font-size:11px;color:#5d6b66;text-align:center;max-width:110px}
+.hrq-box{width:88px;height:88px;background:#fff;padding:3px;border:1px solid #e3e8e6;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.hrq-box img,.hrq-box canvas{max-width:100%;height:auto}
+.hrq-id{font-weight:700;color:#1b3a33;word-break:break-all;line-height:1.2}
+.hrq a{color:#1b3a33;text-decoration:underline;white-space:nowrap}
+</style>
+<script>
+window.HRQR = window.HRQR || (function () {
+  var loading = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function lib() {
+    if (window.QRCode) return Promise.resolve();
+    if (loading) return loading;
+    loading = new Promise(function (ok, bad) {
+      var s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+      s.onload = ok; s.onerror = bad; document.head.appendChild(s);
+    });
+    return loading;
+  }
+  // markup(viewUrl, printUrl, idText): the QR, the record's ID and two links
+  function markup(url, printUrl, id) {
+    if (!url) return '';
+    return '<div class="hrq"><div class="hrq-box" data-qr="' + esc(url) + '"></div>' +
+      (id ? '<div class="hrq-id">' + esc(id) + '</div>' : '') +
+      '<div><a href="' + esc(url) + '">Open</a>' + (printUrl ? ' · <a href="' + esc(printUrl) + '">Print QR</a>' : '') + '</div></div>';
+  }
+  function render(root) {
+    lib().then(function () {
+      (root || document).querySelectorAll('.hrq-box[data-qr]:not([data-done])').forEach(function (el) {
+        el.setAttribute('data-done', '1');
+        new QRCode(el, { text: el.getAttribute('data-qr'), width: 80, height: 80, correctLevel: QRCode.CorrectLevel.M });
+      });
+    }).catch(function () {});
+  }
+  return { markup: markup, render: render };
+})();
+</script>

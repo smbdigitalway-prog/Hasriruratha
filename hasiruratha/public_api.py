@@ -32,6 +32,26 @@ def age_text(planted):
 	return "%d yr" % y + (" %d mo" % m if m else "")
 
 
+def first_name(full):
+	"""Public caretaker label: the first name only, never a surname, phone or email."""
+	parts = (full or "").strip().split()
+	return parts[0].title() if parts else ""
+
+
+def _caretaker_names(trees):
+	"""{tree name: first name} for trees that have a volunteer or a named caretaker."""
+	vols = {t.owner_volunteer_id for t in trees if t.owner_volunteer_id}
+	names = {}
+	if vols:
+		names = {v.name: v.volunteer_name for v in frappe.get_all(
+			"HR Volunteer", {"name": ["in", list(vols)]}, ["name", "volunteer_name"], limit_page_length=0)}
+	out = {}
+	for t in trees:
+		who = names.get(t.owner_volunteer_id) if t.owner_volunteer_id else (t.get("caretaker_name") or "")
+		out[t.name] = first_name(who)
+	return out
+
+
 def _zone_names():
 	return {z.name: z.zone_name for z in frappe.get_all("HR Zone", fields=["name", "zone_name"])}
 
@@ -85,10 +105,13 @@ def spot(site_id=None):
 		return {"found": False}
 	trees = []
 	species = {}
-	for t in frappe.get_all("HR Tree", {"site_id": r.name, "status": ["!=", "Merged"]},
-	                        ["name", "species", "date_planted", "photo_url", "condition", "tree_guard", "owner_volunteer_id",
-	                         "last_watered", "planting_type", "caretaker_type"],
-	                        order_by="position", limit_page_length=200):
+	tree_rows = frappe.get_all(
+		"HR Tree", {"site_id": r.name, "status": ["!=", "Merged"]},
+		["name", "species", "date_planted", "photo_url", "condition", "tree_guard", "owner_volunteer_id",
+		 "last_watered", "planting_type", "caretaker_type", "caretaker_name"],
+		order_by="position", limit_page_length=200)
+	caretakers = _caretaker_names(tree_rows)
+	for t in tree_rows:
 		if t.species and t.species not in species:
 			species[t.species] = frappe.db.get_value("HR Species", t.species, ["kannada_name", "botanical_name", "description"],
 			                                         as_dict=True) or {}
@@ -96,6 +119,7 @@ def spot(site_id=None):
 		trees.append({"id": t.name, "species": t.species or "Not known yet", "planted": str(t.date_planted or ""),
 		              "age": age_text(t.date_planted), "photo": t.photo_url or "", "condition": t.condition or "",
 		              "guard": t.tree_guard or "", "cared": bool(t.owner_volunteer_id or t.caretaker_type),
+		              "caretaker": caretakers.get(t.name, ""),
 		              "last_watered": str(t.last_watered or ""), "planting_type": t.planting_type or "",
 		              "kannada": sp.get("kannada_name") or "", "botanical": sp.get("botanical_name") or "",
 		              "about": sp.get("description") or ""})
@@ -108,6 +132,12 @@ def spot(site_id=None):
 		out["visits"] = frappe.get_all("HR Visit", {"site_id": r.name},
 		                               ["planned_date", "actual_date", "service_type", "status", "notes"],
 		                               order_by="planned_date desc", limit_page_length=20)
+		# maintenance done, date-wise: volunteers and admins only (requirement 21)
+		tree_ids = [t["id"] for t in trees]
+		out["care"] = frappe.get_all(
+			"HR Care Log", {"tree": ["in", tree_ids]} if tree_ids else {"site": r.name},
+			["log_date", "activity", "tree", "volunteer_name", "hours", "notes"],
+			order_by="log_date desc", limit_page_length=30) if (tree_ids or r.name) else []
 	return out
 
 

@@ -62,6 +62,21 @@ def _status_history(doctype, name, status_field):
     return out
 
 
+def _qr_for(doctype, row):
+    """The QR to show on one of the citizen's own cards. A planting that has a tree gets the TREE's QR (tree ID +
+    status); everything else gets the record's own QR. Only records that have a QR page get one."""
+    from hasiruratha import qr
+
+    target = (doctype, row.name)
+    tree = row.get("tree")
+    if doctype == "HR Citizen Planting" and tree and frappe.db.exists("HR Tree", tree):
+        target = ("HR Tree", tree)
+    if target[0] not in qr.CITIZEN_DOCTYPES:
+        return {}
+    info = qr.citizen_qr(*target)
+    return {"qr_url": info["qr_url"], "qr_label_url": info["qr_label_url"], "qr_id": target[1], "qr_kind": target[0]}
+
+
 @frappe.whitelist()
 def get_my_items(kind):
     if frappe.session.user == "Guest":
@@ -109,6 +124,7 @@ def get_my_items(kind):
                 continue
             details.append({"label": _(f.label or f.fieldname), "value": "Yes" if f.fieldtype == "Check" else str(v)})
         items.append({
+            **_qr_for(doctype, r),
             "name": r.name,
             "title": (r.get(title_f.fieldname) if title_f else None) or r.name,
             "area": r.get(area_f.fieldname) if area_f else None,

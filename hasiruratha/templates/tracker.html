@@ -6,6 +6,7 @@
 .hrt-head h1{margin:0 0 4px;font-size:34px;font-weight:800;color:#111}
 .hrt-head p{margin:0;color:var(--mu)}
 .hrt-btns{display:flex;gap:10px;flex-wrap:wrap}
+.hrt-top .hrq{margin-left:auto}
 .hrt-btn{display:inline-block;background:var(--g);color:#fff!important;text-decoration:none!important;padding:10px 18px;border-radius:4px;font-weight:700;font-size:14px;border:1px solid var(--g)}
 .hrt-btn.out{background:#fff;color:var(--g)!important}
 .hrt-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 20px}
@@ -43,6 +44,7 @@
   <div><h1>{{ tk.heading }}</h1><p>{{ tk.sub }}</p></div>
   <div class="hrt-btns"><a class="hrt-btn out" href="{{ tk.other_url }}">{{ tk.other_label }}</a><a class="hrt-btn" href="{{ tk.new_url }}">{{ tk.new_label }}</a></div>
 </div>
+{% include "hasiruratha/templates/includes/hr_qr_card.html" %}
 <div id="hrt-sum"></div>
 <div id="hrt-list"><div class="hrt-empty">Loading…</div></div>
 <script>
@@ -55,7 +57,7 @@
     var last=steps.length-1,bad=neg.indexOf(it.status)>-1,done=it.step>-1&&it.step===last&&steps.length>1;
     var chip='<span class="hrt-chip'+(bad?' bad':done?' done':'')+'">'+esc(it.status||'Received')+'</span>';
     var h='<div class="hrt-card"><div class="hrt-top">'+(it.photo?'<img class="hrt-img" src="'+esc(it.photo)+'" alt="">':'')+
-      '<div class="hrt-main"><h3>'+esc(it.title)+'</h3><div class="hrt-meta">'+(it.tree_id?'ID '+esc(it.tree_id)+' · ':'')+(it.area?esc(it.area)+' · ':'')+'Submitted '+fd(it.created)+' · Updated '+fd(it.updated)+'</div></div>'+chip+'</div>';
+      '<div class="hrt-main"><h3>'+esc(it.title)+'</h3><div class="hrt-meta">'+(it.tree_id?'ID '+esc(it.tree_id)+' · ':'')+(it.area?esc(it.area)+' · ':'')+'Submitted '+fd(it.created)+' · Updated '+fd(it.updated)+'</div></div>'+chip+HRQR.markup(it.qr_url,it.qr_label_url,it.qr_id)+'</div>';
     if(steps.length>1&&!bad){
       h+='<div class="hrt-steps">'+steps.map(function(s,i){var on=it.step>-1?i<=it.step:i===0;var now=it.step>-1?i===it.step:i===0;return '<div class="hrt-step'+(on?' on':'')+(now?' now':'')+'"><i></i>'+esc(s)+'</div>';}).join('')+'</div>';
     }
@@ -72,6 +74,7 @@
       var last=steps.length-1,done=items.filter(function(i){return i.step>-1&&i.step===last&&steps.length>1;}).length,bad=items.filter(function(i){return neg.indexOf(i.status)>-1;}).length;
       document.getElementById('hrt-sum').innerHTML=items.length?'<div class="hrt-sum"><div><b>'+items.length+'</b><span>Total</span></div><div><b>'+(items.length-done-bad)+'</b><span>In progress</span></div><div><b>'+done+'</b><span>Completed</span></div></div>':'';
       document.getElementById('hrt-list').innerHTML=items.length?items.map(function(i){return card(i,steps,neg);}).join(''):empty();
+      HRQR.render(document.getElementById('hrt-list'));
    }).catch(function(e){if(e!==0)document.getElementById('hrt-list').innerHTML='<div class="hrt-empty">Could not load your submissions. Please refresh.</div>';});
 })();
 </script>

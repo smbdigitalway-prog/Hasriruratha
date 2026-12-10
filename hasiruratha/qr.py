@@ -5,9 +5,10 @@
 One QR per record. The QR only holds a link (/qr-view?doctype=..&name=..), so it never changes when the
 status changes: the page behind it always shows the live status and the actions this person may take.
 
+  citizen scans   -> sees ONLY their own tree / planting / report / request (ID, status, photo), read only
   volunteer scans -> moves a task forward / says "work done" (with a photo)
   admin scans     -> changes any status, or answers "Yes, it's done" / "Not done yet"
-  anyone else     -> read-only view (public record types only)
+  anyone else     -> a short public summary of a tree (what the public map already shows); nothing else
 """
 import base64
 import json
@@ -17,16 +18,66 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate, now_datetime, today
 
-# Records whose QR page may be opened by anyone (read only).
-PUBLIC_DOCTYPES = {"HR Tree", "HR Visit", "HR Tree Report"}
+# A tree's QR page may be opened by anyone, but a visitor only gets the short summary the public map shows.
+PUBLIC_DOCTYPES = {"HR Tree"}
 
-# Records whose QR page requires a signed-in volunteer or admin.
-MEMBER_DOCTYPES = {
-	"HR Volunteer Task", "HR Volunteer", "HR Care Log",
-	"HR Citizen Planting", "HR Site", "HR Request", "HR Citizen Report",
+# Records a CITIZEN may open, but only when they made them (planted the tree, sent the report / request).
+# Volunteers and admins may open any of them.
+CITIZEN_DOCTYPES = {"HR Tree", "HR Tree Report", "HR Citizen Planting", "HR Citizen Report", "HR Request"}
+
+# Records whose QR page is for volunteers and admins only: visits, tasks, care logs, volunteers, spots.
+# A citizen never sees visit planning or volunteer work.
+MEMBER_DOCTYPES = {"HR Visit", "HR Volunteer Task", "HR Volunteer", "HR Care Log", "HR Site"}
+
+QR_DOCTYPES = PUBLIC_DOCTYPES | CITIZEN_DOCTYPES | MEMBER_DOCTYPES
+
+# What a citizen sees on their own record's QR page (nothing else is shown to them).
+#   fields   [fieldname, label] pairs shown in the list
+#   photo    main photo field
+#   title    heading field
+CITIZEN_VIEW = {
+	"HR Tree": {
+		"title": "tree_id", "photo": "photo_url",
+		"fields": [("species", "Species"), ("status", "Status"), ("condition", "Condition"),
+		           ("date_planted", "Date planted"), ("last_watered", "Last watered")],
+	},
+	"HR Tree Report": {
+		"title": "report_id", "photo": "photo_url",
+		"fields": [("issue_type", "Issue"), ("status", "Status"), ("reported_on", "Reported on"),
+		           ("tree_id", "Tree ID"), ("assigned_volunteer_name", "Volunteer looking at it"),
+		           ("resolved_on", "Resolved on")],
+		"notes": "description", "resolution": "resolution_notes", "photo2": "resolution_photo",
+	},
+	"HR Citizen Planting": {
+		"title": "name", "photo": "photo",
+		"fields": [("status", "Status"), ("number_of_trees", "Number of trees"), ("tree", "Tree ID"),
+		           ("area", "Area"), ("road", "Road"), ("address", "Address")],
+	},
+	"HR Citizen Report": {
+		"title": "name", "photo": "photo",
+		"fields": [("issue_type", "Issue"), ("status", "Status"), ("tree", "Tree ID"), ("report", "Report ID"),
+		           ("area", "Area"), ("road", "Road"), ("assigned_volunteer", "Volunteer looking at it"),
+		           ("resolved_on", "Resolved on")],
+		"notes": "notes",
+	},
+	"HR Request": {
+		"title": "title", "photo": "photo",
+		"fields": [("request_type", "Type"), ("issue_type", "Issue"), ("status", "Status"),
+		           ("area", "Area"), ("road", "Road"), ("landmark", "Landmark"), ("completed_on", "Completed on")],
+		"notes": "admin_notes",
+	},
 }
 
-QR_DOCTYPES = PUBLIC_DOCTYPES | MEMBER_DOCTYPES
+# Short, friendly line under the status on a citizen's own page.
+CITIZEN_STATUS_MSG = {
+	"Identified": "Recorded. Our team will visit soon.", "Planned": "A care visit is planned.",
+	"Completed": "Planted. Thank you!", "Healthy": "Growing well.", "Monitoring": "Our volunteers are keeping an eye on it.",
+	"Urgent": "Needs urgent care. Our team has been told.", "Hold": "On hold for now.",
+	"Open": "Received. Our team will look at it.", "Acknowledged": "Seen by our team.",
+	"Assigned": "A volunteer is on it.", "In Progress": "Work is going on.", "Resolved": "Resolved. Thank you for speaking up!",
+	"Received": "Received. Our team will look at it.", "Under review": "Our team is reviewing it.",
+	"Accepted": "Accepted. We will schedule it.", "Scheduled": "Scheduled.",
+}
 
 MAX_PHOTO = 3 * 1024 * 1024
 
@@ -162,6 +213,42 @@ def _is_mine(doctype, doc, user=None):
 			return True
 		return bool(doc.team) and any(i and i in doc.team for i in ids)
 	return False
+
+
+def is_owner(doctype, doc, user=None):
+	"""Did this signed-in person make the record? (a citizen's own tree, planting, report or request)"""
+	user = user or frappe.session.user
+	if user == "Guest" or doctype not in CITIZEN_DOCTYPES:
+		return False
+	if doctype == "HR Request":
+		return (doc.get("citizen_user") or "") == user or doc.owner == user
+	if doc.owner == user:
+		return True
+	if doctype == "HR Tree":
+		# a tree the admin created for this citizen's planting request
+		return bool(frappe.db.exists("HR Citizen Planting", {"owner": user, "tree": doc.name}))
+	return False
+
+
+def viewer(doctype, doc, user=None):
+	"""How this person may see the record: admin | volunteer | owner | public | none."""
+	user = user or frappe.session.user
+	api = _api()
+	if user != "Guest" and api._is_admin(user):
+		return "admin"
+	if user != "Guest" and api._is_member(user):
+		return "volunteer"
+	if is_owner(doctype, doc, user):
+		return "owner"
+	if doctype in PUBLIC_DOCTYPES:
+		return "public"
+	return "none"
+
+
+def citizen_qr(doctype, name):
+	"""The QR links to show a citizen on their own pages (My trees / My reports / My status / My requests)."""
+	return {"qr_doctype": doctype, "qr_name": name, "qr_url": qr_view_url(doctype, name),
+	        "qr_label_url": qr_label_url(doctype, name)}
 
 
 def _admin_statuses(doctype):

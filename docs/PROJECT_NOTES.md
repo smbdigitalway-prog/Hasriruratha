@@ -152,3 +152,8 @@ Run again any time with: bench --site <site> execute hasiruratha.patches.build_o
 ### 23 Nov 2026
 * Citizen Planting / Citizen Report / Plant a tree + Report a tree web forms: "Tree type" removed; "Spot or stretch?" (Spot = one tree, Stretch = more than one) and "How many trees?" (stretch only) added. A stretch from a citizen creates the site as a stretch.
 * Dashboard "Hasiru Ratha" (7 Dashboard Charts + 9 Number Cards). Patch `merge_admin_into_main_workspace` copies the admin charts/cards/shortcuts, the Dashboard, the Console and a Kanban section into the main workspace `hasiru_ratha`.
+
+### 10 Dec 2026 (final requirements pass)
+* Map detail panel (`/trees`): the caretaker's **first name** is shown for each tree (never surname, phone or email); signed-in volunteers and admins also see **Maintenance done**, date-wise, from HR Care Log (`public_api.spot`). Resolves the open decision on requirement 11.
+* Photo optimisation: `photos.py`, hooked as `File.after_insert`, shrinks every uploaded image (1600 px, quality 80). `docs/PHOTO_STORAGE.md` explains the optional S3 step. Test: `tools/test_photo_shrink.py`.
+* `docs/REQUIREMENTS_STATUS.md` rewritten: 22 of 24 done, 2 in progress (mobile testing, GPS accuracy in the field).

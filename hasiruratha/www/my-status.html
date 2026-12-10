@@ -1,6 +1,7 @@
 {% extends "templates/web.html" %}
 {% block page_content %}
 <div class="container" style="max-width:760px">
+	{% include "hasiruratha/templates/includes/hr_qr_card.html" %}
 	<a href="/citizen-home">← Home</a>
 	<h2 class="mt-2">My status</h2>
 	{% if s.trees or s.reports %}
@@ -13,7 +14,8 @@
 		{% if t.photo_url %}<img src="{{ t.photo_url | e }}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;margin-right:12px">{% endif %}
 		<div><b>{{ (t.species or "Tree") | e }}</b> <span class="badge badge-light border">{{ t.status | e }}</span>
 			<div class="text-muted small">{{ t.place | e }} {% if t.date_planted %}· {{ t.date_planted }}{% endif %}</div>
-			<div class="small">{{ t.msg }}</div></div></div></div>
+			<div class="small">{{ t.msg }}</div></div>
+		<div class="ml-auto hr-qr-slot" data-url="{{ t.qr_url | e }}" data-print="{{ t.qr_label_url | e }}" data-id="{{ t.tree_id | e }}"></div></div></div>
 	{% else %}<p class="text-muted">No trees yet. <a href="/plant-a-tree/new">Plant your first one</a>.</p>{% endfor %}
 
 	<h4 class="mt-4">My reports</h4>
@@ -28,7 +30,8 @@
 				<div class="d-flex justify-content-between text-muted" style="font-size:11px">{% for l in steps %}<span>{{ l }}</span>{% endfor %}</div>
 				{% else %}<span class="badge badge-light border">{{ r.status | e }}</span> Our team is looking at it.{% endif %}
 				{% if r.status == "Resolved" %}<div class="alert alert-success mt-2 mb-0 py-2">Thank you! This was resolved{% if r.resolved_on %} on {{ r.resolved_on }}{% endif %} because you spoke up. 💚</div>{% endif %}
-			</div></div></div></div>
+			</div>
+			<div class="ml-2 hr-qr-slot" data-url="{{ r.qr_url | e }}" data-print="{{ r.qr_label_url | e }}" data-id="{{ r.report_id | e }}"></div></div></div></div>
 	{% else %}<p class="text-muted">No reports yet. <a href="/report-a-tree/new">Report a tree</a>.</p>{% endfor %}
 
 	<h4 class="mt-4">Volunteering</h4>
@@ -36,4 +39,13 @@
 	{% elif requests %}{% for q in requests %}<p>Application sent on {{ q.creation.strftime("%d %b %Y") }}: <span class="badge badge-light border">{{ q.status | e }}</span></p>{% endfor %}
 	{% else %}<p class="text-muted"><a href="/volunteer-signup">Become a volunteer</a></p>{% endif %}
 </div>
+{% endblock %}
+{% block script %}
+{{ super() }}
+<script>
+document.querySelectorAll(".hr-qr-slot").forEach(function (el) {
+	el.innerHTML = HRQR.markup(el.dataset.url, el.dataset.print, el.dataset.id);
+});
+HRQR.render(document);
+</script>
 {% endblock %}

@@ -156,7 +156,10 @@ def my_requests():
 	rows = frappe.get_all("HR Request", {"citizen_user": user},
 	                      ["name", "request_type", "issue_type", "status", "road", "area", "photo", "creation",
 	                       "admin_notes", "completed_on", "assigned_volunteer"], order_by="creation desc", limit_page_length=100)
+	from hasiruratha import qr
+
 	for r in rows:
+		r.update(qr.citizen_qr("HR Request", r.name))
 		r["has_volunteer"] = bool(r.pop("assigned_volunteer"))      # names stay private
 		r["creation"] = str(r.creation)[:16]
 		r["completed_on"] = str(r.completed_on or "")

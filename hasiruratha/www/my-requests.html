@@ -11,6 +11,7 @@
 {% block page_content %}
 <div class="hr-page">
 	{% include "templates/includes/hr_top.html" %}
+	{% include "hasiruratha/templates/includes/hr_qr_card.html" %}
 	<h1 class="text-2xl-bold text-ink-gray-9 mt-0 mb-1">{{ _("My requests") }}</h1>
 	<p class="text-p-base text-ink-gray-6">{{ _("Signed in as {0}. We also email you when a request moves forward.").format(user_name|e) }}</p>
 	<div id="list"><p class="text-base text-ink-gray-5">{{ _("Loading…") }}</p></div>
@@ -46,6 +47,7 @@
 						<div class="text-base text-ink-gray-6">${HR.esc([r.road, r.area].filter(Boolean).join(", "))}</div>
 						<div class="text-sm text-ink-gray-5">${HR.esc(r.name)} · ${HR.esc(r.creation)}</div>
 					</div>
+					${HRQR.markup(r.qr_url, r.qr_label_url, r.name)}
 				</div>
 				${step >= 0 ? `<div class="steps" role="img" aria-label="Progress: ${HR.esc(r.status)}">${FLOW.map((_, i) => `<i class="${i <= step ? "on" : ""}"></i>`).join("")}</div>` : ""}
 				${r.has_volunteer ? '<div class="text-base text-ink-gray-6">A volunteer has been assigned.</div>' : ""}
@@ -53,6 +55,7 @@
 				${r.completed_on ? `<div class="text-base text-ink-gray-6">Completed on ${HR.esc(r.completed_on)}</div>` : ""}
 			</div>`;
 		}).join("");
+		HRQR.render(el);
 	}).catch(e => { HR.$("#list").innerHTML = `<div class="es-alert" data-theme="red"><span class="es-alert__title">${HR.esc(e.message)}</span></div>`; });
 })();
 </script>

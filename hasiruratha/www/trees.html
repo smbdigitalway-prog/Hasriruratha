@@ -98,13 +98,14 @@
 							${t.condition ? `<dt>Condition</dt><dd>${HR.esc(t.condition)}</dd>` : ""}
 							<dt>Watered</dt><dd>${t.last_watered ? HR.esc(agoText(t.last_watered)) : "Not recorded yet"}</dd>
 							${t.planting_type && t.planting_type !== "New" ? `<dt>Planted as</dt><dd>${HR.esc(t.planting_type)}</dd>` : ""}
-							<dt>Caretaker</dt><dd>${t.cared ? "A volunteer looks after it" : '<span class="es-badge" data-theme="amber">Looking for a volunteer</span>'}</dd>
+							<dt>Caretaker</dt><dd>${t.cared ? (t.caretaker ? HR.esc(t.caretaker) + " (volunteer)" : "A volunteer looks after it") : '<span class="es-badge" data-theme="amber">Looking for a volunteer</span>'}</dd>
 						</dl>
 						${s.can_adopt ? `<button class="es-button" data-variant="subtle" type="button" data-adopt="${HR.esc(t.id)}">🌱 ${t.cared ? "Help look after this tree" : "Adopt this tree"}</button>` : ""}
 						<dl class="kv" style="display:none">
 						</dl>
 					</div>
 				</div>`).join("");
+			const care = (s.care || []).map(c => `<li>${HR.esc(c.log_date || "")} · ${HR.esc(c.activity || "Care")}${c.hours ? " · " + HR.esc(String(c.hours)) + " h" : ""}${c.volunteer_name ? " · " + HR.esc(c.volunteer_name) : ""}${c.notes ? " — " + HR.esc(c.notes) : ""}</li>`).join("");
 			const visits = (s.visits || []).map(v => `<li>${HR.esc(v.actual_date || v.planned_date || "")} · ${HR.esc(v.service_type || "")} · ${HR.esc(v.status || "")}</li>`).join("");
 			body.innerHTML = `
 				${hero ? `<img class="hero" src="${HR.esc(hero)}" alt="Photo of ${HR.esc(s.name)}">` : ""}
@@ -115,7 +116,8 @@
 					<span class="es-badge">${s.type === "stretch" ? "Stretch" : "Spot"}</span></p>
 				${trees || '<p class="text-base text-ink-gray-5">No trees recorded here yet.</p>'}
 				${s.companions ? `<p class="text-sm text-ink-gray-5" style="margin:8px 0 0">Also planted here: ${HR.esc(s.companions)}</p>` : ""}
-				${visits ? `<h3 class="text-base-semibold text-ink-gray-9" style="margin:14px 0 6px">Maintenance (volunteers only)</h3><ul class="text-base text-ink-gray-6" style="padding-left:18px">${visits}</ul>` : ""}
+				${care ? `<h3 class="text-base-semibold text-ink-gray-9" style="margin:14px 0 6px">Maintenance done (volunteers only)</h3><ul class="text-base text-ink-gray-6" style="padding-left:18px">${care}</ul>` : ""}
+				${visits ? `<h3 class="text-base-semibold text-ink-gray-9" style="margin:14px 0 6px">Visits (volunteers only)</h3><ul class="text-base text-ink-gray-6" style="padding-left:18px">${visits}</ul>` : ""}
 				<a class="es-button w-full" data-size="lg" style="margin-top:12px" href="/request?type=maintenance&site=${encodeURIComponent(s.id)}">🛠 This spot needs care</a>`;
 			map.panTo([s.lat, s.lng]);
 		} catch (e) { body.innerHTML = `<div class="es-alert" data-theme="red"><span class="es-alert__title">${HR.esc(e.message)}</span></div>`; }
