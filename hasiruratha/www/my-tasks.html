@@ -34,7 +34,7 @@
       esc([t.road, t.area].filter(Boolean).join(", ")) + (t.scheduled_on ? " · " + esc(t.scheduled_on) : "") + (t.distance_km ? " · about " + t.distance_km + " km from you" : "") + " " + maps +
       (t.scheduled_time ? " " + esc(t.scheduled_time) : "") + (t.spot_photo ? '<img class="p" src="' + esc(t.spot_photo) + '">' : "") + (t.admin_note ? '<br><i>Team: ' + esc(t.admin_note) + "</i>" : "") + (t.proof_photo ? '<img class="p" src="' + esc(t.proof_photo) + '">' : "") +
       (open ? '<div style="margin-top:8px"><select class="s"><option>Accepted</option><option>On the way</option><option>Done</option><option>Could not complete</option><option>Declined</option></select>' +
-        '<br><input type="file" class="f" accept="image/*" capture="environment" style="margin:6px 0"><textarea class="n" rows="2" placeholder="Note (optional)"></textarea>' +
+        '<br><input type="file" class="f" accept="image/*" style="margin:6px 0"><textarea class="n" rows="2" placeholder="Note (optional)"></textarea>' +
         '<button class="go">Update</button> <span class="m"></span></div>' : "") + "</div>";
   }
   function load() {

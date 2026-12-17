@@ -1,0 +1,40 @@
+{
+ "actions": [],
+ "creation": "2026-12-17 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "pincode",
+  "area_hint"
+ ],
+ "fields": [
+  {
+   "fieldname": "pincode",
+   "fieldtype": "Data",
+   "label": "Pin code",
+   "reqd": 1,
+   "in_list_view": 1,
+   "length": 6,
+   "description": "6 digits, for example 560011"
+  },
+  {
+   "fieldname": "area_hint",
+   "fieldtype": "Data",
+   "label": "Area (note)",
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-17 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Hasiruratha",
+ "name": "HR Zone Pincode",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

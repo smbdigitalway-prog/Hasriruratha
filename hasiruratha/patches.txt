@@ -23,3 +23,5 @@ hasiruratha.patches.v1_0.add_citizen_flow
 hasiruratha.patches.admin_area_road_lists
 hasiruratha.patches.v1_0.refresh_block_templates
 hasiruratha.patches.v1_0.remove_volunteer_request
+hasiruratha.patches.v1_0.add_zone_pincodes
+hasiruratha.patches.v1_0.rebuild_admin_workspace

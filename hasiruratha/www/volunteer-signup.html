@@ -96,6 +96,14 @@
 		HR.$("#zone").insertAdjacentHTML("beforeend", '<option value="__new__">My zone is not listed</option>');
 	}).catch(() => {});
 	HR.$("#zone").onchange = () => HR.$("#newzone").classList.toggle("hr-hidden", HR.$("#zone").value !== "__new__");
+	// the zone follows the pin code: type 6 digits and the zone is chosen for you
+	HR.$("#pin").addEventListener("input", function () {
+		const pin = this.value.replace(/\D/g, "");
+		if (pin.length !== 6) return;
+		HR.call("hasiruratha.zones.zone_by_pincode", { pincode: pin }).then(r => {
+			if (r && r.zone_id) { HR.$("#zone").value = r.zone_id; HR.$("#newzone").classList.add("hr-hidden"); }
+		}).catch(() => {});
+	});
 	const problem = () => {
 		const need = [["#nm", "your name"], ["#mob", "mobile number"], ["#eml", "email"], ["#addr", "Door no / Cross / Main"],
 			["#road", "road"], ["#area", "area"], ["#pin", "pin code"], ["#zone", "zone"]].filter(([id]) => !v(id)).map(x => x[1]);

@@ -9,6 +9,8 @@
   "zone_name",
   "group_id",
   "active",
+  "sec_pin",
+  "pincodes",
   "description",
   "public_description",
   "coordinator"
@@ -59,11 +61,23 @@
    "label": "Coordinator",
    "options": "User",
    "description": "Private: not shown on the website."
+  },
+  {
+   "fieldname": "sec_pin",
+   "fieldtype": "Section Break",
+   "label": "Pin codes in this zone"
+  },
+  {
+   "fieldname": "pincodes",
+   "fieldtype": "Table",
+   "label": "Pin codes",
+   "options": "HR Zone Pincode",
+   "description": "Anything planted, reported or registered in one of these pin codes goes to this zone automatically."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-22 10:00:00.000000",
+ "modified": "2026-12-17 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Hasiruratha",
  "name": "HR Zone",

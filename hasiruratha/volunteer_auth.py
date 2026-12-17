@@ -92,6 +92,9 @@ def signup_start(full_name=None, mobile=None, email=None, address=None, road=Non
 	                 new_zone=(new_zone or "").strip()[:60] if zone == "__new__" else "")
 	if not cint(consent):
 		frappe.throw(_("Please agree to how we use your details"))
+	by_pin = zones.zone_for_pincode(p.pincode)      # the pin code decides the zone when a zone lists it
+	if by_pin:
+		p.zone, p.new_zone = by_pin, ""
 	missing = [label for label, v in (("name", p.full_name), ("Door no / Cross / Main", p.address), ("road", p.road),
 	                                  ("area", p.area), ("zone", p.zone if p.zone != "__new__" else p.new_zone)) if not v]
 	if missing:

@@ -233,4 +233,27 @@ frappe.ready(function () {
     getPosition(false);
   }
   startLocation();
+
+  // "Are you willing to volunteer?" = Yes: show the volunteer form link at once and open the form right after the tree is saved
+  (function () {
+    if (!has("willing_to_volunteer")) return;
+    var VOL_URL = "/volunteer-signup";
+    var box = document.createElement("div");
+    box.id = "hr-vol-prompt";
+    box.style.cssText = "display:none;margin:8px 0 14px;padding:12px 14px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px";
+    box.innerHTML = "<b>" + __("Thank you for offering to volunteer!") + "</b><div style='margin:4px 0 8px'>" +
+      __("After you save your tree, the volunteer form opens. You can also open it now in a new tab.") + "</div>" +
+      "<a class='btn btn-primary btn-sm' target='_blank' rel='noopener' href='" + VOL_URL + "'>" + __("Open the volunteer form") + "</a>";
+    var wrap = document.querySelector('.frappe-control[data-fieldname="willing_to_volunteer"]');
+    if (wrap) wrap.insertAdjacentElement("afterend", box);
+    var yes = function () { return (wf.get_value("willing_to_volunteer") || "") === "Yes"; };
+    var sync = function () { box.style.display = yes() ? "block" : "none"; };
+    wf.on("willing_to_volunteer", sync);
+    setTimeout(sync, 600);
+    var prev = wf.after_save;
+    wf.after_save = function () {
+      if (typeof prev === "function") prev.apply(this, arguments);
+      if (yes()) setTimeout(function () { window.location.href = VOL_URL; }, 1500);
+    };
+  })();
 });

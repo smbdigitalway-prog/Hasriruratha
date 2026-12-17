@@ -92,3 +92,44 @@ def zone_for_new_place(lat, lng, area=""):
 		return None
 	return {"zone_id": zid, "zone_name": frappe.db.get_value("HR Zone", zid, "zone_name"),
 	        "zone_note": "New place: zone '%s' was made from the location. Admin please confirm." % broad(name)}
+
+
+# ───────────── pin code -> zone ─────────────
+def clean_pin(pin):
+	"""'560 011' -> '560011'; '' when it is not 6 digits."""
+	pin = re.sub(r"\D", "", str(pin or ""))
+	return pin if len(pin) == 6 else ""
+
+
+def zone_for_pincode(pin):
+	"""Id of the active zone that lists this pin code, or None."""
+	pin = clean_pin(pin)
+	if not pin:
+		return None
+	rows = frappe.db.sql(
+		"""select z.name from `tabHR Zone` z join `tabHR Zone Pincode` p on p.parent = z.name and p.parenttype = 'HR Zone'
+		   where p.pincode = %s and ifnull(z.active, 1) = 1 limit 1""", (pin,))
+	return rows[0][0] if rows else None
+
+
+@frappe.whitelist(allow_guest=True)
+def zone_by_pincode(pincode=None):
+	"""For the sign-up forms: {zone_id, zone_name} for a pin code, or {} when no zone lists it yet."""
+	zid = zone_for_pincode(pincode)
+	if not zid:
+		return {}
+	return {"zone_id": zid, "zone_name": frappe.db.get_value("HR Zone", zid, "zone_name")}
+
+
+def set_zone_from_pincode(doc, method=None):
+	"""validate() hook for records that have a pin code and a zone: fill the zone from the pin code when it is empty
+	or still the catch-all 'Outer Areas'. A zone an admin chose on purpose is never changed."""
+	zone_field = next((f for f in ("zone_id", "primary_zone_id", "zone") if doc.meta.has_field(f)), None)
+	if not zone_field or not doc.meta.has_field("pincode"):
+		return
+	cur = doc.get(zone_field)
+	if cur and cur != OUTER:
+		return
+	zid = zone_for_pincode(doc.get("pincode"))
+	if zid:
+		doc.set(zone_field, zid)

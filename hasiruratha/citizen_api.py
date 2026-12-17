@@ -86,9 +86,35 @@ def _nominatim(lat, lng):
 	        "address": j.get("display_name") or ""}
 
 
-def suggest_zone(lat, lng, road, area, create=False):
-	"""Zone from the nearest registered site (2 km), else from road/area words. If no zone covers the place and `create`
-	is set (a real submission, not just a preview), a new zone is made for it (zones.py); else 'Outer Areas'."""
+def _pincode_at(lat, lng):
+	"""Pin code of a point (the same lookup the form uses, cached for an hour)."""
+	key = "hr_cz_%.4f_%.4f" % (flt(lat), flt(lng))
+	out = api._cache().get_value(key)
+	if out and out.get("pincode"):
+		return out["pincode"]
+	g = api.reverse_geocode({"lat": flt(lat), "lng": flt(lng)})
+	if not g.get("success"):
+		g = _nominatim(flt(lat), flt(lng))
+	return zones.clean_pin(g.get("pincode"))
+
+
+def suggest_zone(lat, lng, road, area, create=False, pincode=None):
+	"""1) the zone that lists the place's PIN CODE, 2) the nearest registered site (2 km), 3) road/area words.
+	If no zone covers the place and `create` is set (a real submission, not just a preview), a new zone is made for it
+	(zones.py); else 'Outer Areas'. The result carries the pin code that was used."""
+	pin = zones.clean_pin(pincode) or zones.clean_pin(_pincode_at(lat, lng))
+	by_pin = zones.zone_for_pincode(pin)
+	if by_pin:
+		return {"zone_id": by_pin, "zone_name": frappe.db.get_value("HR Zone", by_pin, "zone_name"),
+		        "zone_note": "Matched by pin code %s" % pin, "pincode": pin}
+	out = _suggest_zone_by_place(lat, lng, road, area, create)
+	out["pincode"] = pin
+	if pin and out.get("zone_id") in (None, zones.OUTER):
+		out["zone_note"] = ((out.get("zone_note") or "") + " (pin code %s is not in any zone yet: admin can add it to a zone)" % pin).strip()
+	return out
+
+
+def _suggest_zone_by_place(lat, lng, road, area, create=False):
 	near = [n for n in hs.get_nearby(lat, lng, 2000) if n.zone_id]
 	if near:
 		n = near[0]
@@ -206,8 +232,9 @@ def locate(lat=None, lng=None, for_report=0):
 		g = api.reverse_geocode({"lat": lat, "lng": lng})
 		if not g.get("success"):
 			g = _nominatim(lat, lng)
-		out = {"road": g.get("road") or "", "area": g.get("area") or "", "address": g.get("address") or ""}
-		out.update(suggest_zone(lat, lng, out["road"], out["area"]))
+		out = {"road": g.get("road") or "", "area": g.get("area") or "", "address": g.get("address") or "",
+		       "pincode": zones.clean_pin(g.get("pincode"))}
+		out.update(suggest_zone(lat, lng, out["road"], out["area"], pincode=out["pincode"]))
 		api._cache().set_value(key, out, expires_in_sec=3600)
 	res = dict(out)
 	if cint(for_report):
@@ -234,7 +261,8 @@ def _new_site_and_tree(user, lat, lng, species, road, area, address, photo, zone
 	                  "site_type": "spot", "zone_id": zone.get("zone_id"), "photo_url": photo, "status": status,
 	                  "notes": notes, "added_by": full})
 	frappe.db.set_value("HR Site", s["site_id"], {"submitted_via": "Citizen", "address_full": address,
-	                                              "zone_note": zone.get("zone_note"), "admin_reviewed": 0})
+	                                              "zone_note": zone.get("zone_note"), "admin_reviewed": 0,
+	                                              "pincode": zone.get("pincode") or None})
 	t = api.add_tree({"site_id": s["site_id"], "road": road, "area": area, "gps_lat": lat, "gps_lng": lng,
 	                  "species": species, "photo_url": photo, "planted_by": full, "status": status,
 	                  "condition": condition, "notes": notes, "position": 1})
