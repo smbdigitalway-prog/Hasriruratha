@@ -4,7 +4,7 @@
  "docstatus": 0,
  "doctype": "Sidebar",
  "idx": 0,
- "modified": "2026-12-18 10:00:00.000000",
+ "modified": "2026-12-21 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Hasiruratha",
  "name": "Hasiruratha",
@@ -41,7 +41,7 @@
    "open_in_new_tab": 0,
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "hasiru_ratha_admin",
+   "link_to": "hasiru_ratha",
    "icon": "layout-dashboard"
   },
   {
@@ -485,12 +485,12 @@
    "indent": 0,
    "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Citizen home",
+   "label": "Home page",
    "link_type": "URL",
    "open_in_new_tab": 1,
    "show_arrow": 0,
    "type": "Link",
-   "url": "/citizen-home"
+   "url": "/hasiru-ratha"
   },
   {
    "added": 0,
@@ -671,22 +671,6 @@
    "show_arrow": 0,
    "type": "Link",
    "url": "/internship"
-  },
-  {
-   "added": 0,
-   "child": 0,
-   "collapsible": 0,
-   "hidden": 0,
-   "indent": 0,
-   "is_default_module": 0,
-   "keep_closed": 0,
-   "label": "Volunteer view (workspace)",
-   "link_type": "Workspace",
-   "open_in_new_tab": 0,
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "hasiru_ratha",
-   "icon": "users"
   }
  ]
 }

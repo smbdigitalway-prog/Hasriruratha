@@ -53,7 +53,7 @@ SECTIONS = [
 		_dt("Tree Species", "HR Species", "Green"), _dt("Conditions", "HR Condition"),
 	]),
 	("What citizens and volunteers see", [
-		_url("Citizen home", "/citizen-home"), _url("Plant a tree (citizen)", "/plant"), _url("Report a tree (citizen)", "/report"),
+		_url("Home page", "/hasiru-ratha"), _url("Plant a tree (citizen)", "/plant"), _url("Report a tree (citizen)", "/report"),
 		_url("My status (citizen)", "/my-status"), _url("Volunteer home", "/volunteer"), _url("Volunteer sign-up", "/volunteer-signup"),
 		_url("Tree map", "/trees"), _url("Impact page", "/impact", "Blue"),
 	]),
